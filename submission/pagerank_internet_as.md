@@ -11,7 +11,7 @@ Internet and Networked Economy, MATT, ETSETB, UPC. Programming assignment, Proje
 - The CAIDA AS Relationships snapshot of 1 September 2026 gives 80,510 autonomous systems (ASes) and 884,790 directed edges. An edge points from a customer to its provider, and each peering link becomes one edge in each direction.
 - PageRank is implemented from scratch with the power method on a sparse matrix. Dangling nodes (ASes with no out-link) redistribute their mass uniformly. The code is checked against exact fractions, a hand-derived fixture, and the lecture examples.
 - At damping 0.85 the power method converges in 69 iterations to a residual below 1e-10. Only 4 of the 18 clique members are in the top 20, though 14 are in the top 100. The other 16 ASes in the top 20 have more peers than customers. Hurricane Electric is first, with 2,243 customers and 7,733 peers, and Valve is 11th without a single customer. With peering in the graph, a high PageRank means an AS is central in the graph of commercial agreements.
-- PageRank and in-degree agree on 9 of the top 10, 44 of the top 50 and 86 of the top 100 ASes, with a Kendall tau-b of 0.977 over all ASes. At the top, counting in-links gives almost the same answer. Further down the two separate (tau-b 0.735 on the top-1000 union): in-degree overrates ASes whose in-links each pass on little rank, either because the sender links to more than a thousand others or because it is a small network with little rank of its own.
+- PageRank and in-degree agree on 9 of the top 10, 44 of the top 50 and 86 of the top 100 ASes, so counting in-links finds almost the same names. The order differs more: Kendall tau-b is 0.735 on the top-1000 union. Over all ASes it is 0.977, but 70% of the ASes have no in-link and tie in both rankings; without them it is 0.864. In-degree overrates ASes whose in-links each pass on little rank, either because the sender links to more than a thousand others or because it is a small network with little rank of its own.
 - Without peering links, 494 ASes have no out-link, all 18 clique members among them, and they hold 22.5% of the PageRank mass. The same solver handles it, but only 5 of the top 20 stay. Peering moves the ranking much more than the dangling treatment does; with uniform teleportation the treatments give the same vector.
 - In the two extensions, CAIDA's customer cone agrees with the ranking without peering (tau-b 0.625) and hardly at all with the main one (0.095). The power method needs 25, 69 and 215 iterations at alpha 0.5, 0.85 and 0.99, and the top of the ranking moves with alpha.
 
@@ -37,6 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
+import scipy.sparse.linalg
 import scipy.stats
 from scipy.sparse.csgraph import connected_components
 
@@ -140,9 +141,9 @@ Some choices are facts from the data and some are decisions.
 
 **Decisions.**
 
-1. *Vote direction.* PageRank needs an edge to mean "endorses". We let a customer endorse its provider: the edge runs customer to provider, so rank flows up the hierarchy towards the networks that many others pay for transit.
-2. *Peering links.* A peering link says nothing about who endorses whom. We either add an edge in each direction (`both`) or leave peering out (`none`). The counts in section 5 show why this matters: most edges are peering edges, and without them 494 ASes have no out-link, the whole clique included. The decision is argued in section 5.
-3. *Duplicates and self-loops* are removed and counted. Every AS is kept, including the 28 IXP ASes (internet exchange points) that the header lists.
+1. *Vote direction.* PageRank needs an edge to mean "endorses". I let a customer endorse its provider: the edge runs customer to provider, so rank flows up the hierarchy towards the networks that many others pay for transit.
+2. *Peering links.* A peering link says nothing about who endorses whom. I either add an edge in each direction (`both`) or leave peering out (`none`). The counts in section 5 show why this matters: most edges are peering edges, and without them 494 ASes have no out-link, the whole clique included. The decision is argued in section 5.
+3. *Duplicates and self-loops* are removed and counted. Every AS that appears in a relationship is kept. The header also lists 28 IXP ASes (internet exchange points), but none of them appears in a relationship, so none is a node of the graph.
 
 <!-- cell -->
 
@@ -154,7 +155,7 @@ Some choices are facts from the data and some are decisions.
 - $S = H + \frac{1}{N}\, w\,\mathbf 1^T$, where $w_i = 1$ for dangling rows and 0 otherwise. A dangling AS now jumps to any AS with probability $1/N$, so every row of $S$ sums to 1.
 - $G = \alpha S + (1-\alpha)\frac{1}{N}\mathbf 1\mathbf 1^T$. With probability $1-\alpha$ the surfer jumps to a uniformly random AS (teleportation).
 
-PageRank is the row vector $\pi$ with $\pi^T = \pi^T G$ and $\pi^T\mathbf 1 = 1$. For $0<\alpha<1$ every entry of $G$ is positive, so $G$ is primitive. By the Perron-Frobenius theorem, $\pi$ exists, is unique and is strictly positive. The graph itself is not irreducible (section 5), so teleportation is what makes the answer unique.
+PageRank is the row vector $\pi$ with $\pi^T = \pi^T G$ and $\pi^T\mathbf 1 = 1$. For $0<\alpha<1$ every entry of $G$ is positive, so $G$ is primitive. By the Perron-Frobenius theorem, $\pi$ exists, is unique and is strictly positive. This holds for any graph. The AS graph is not irreducible (section 5): without teleportation the stationary vector would still be unique, because there is one closed class and no dangling AS, but it would be zero on every AS outside that class. Here, teleportation is what gives those ASes a positive rank.
 
 **The update that is actually computed.** $G$ would have $80{,}510^2 \approx 6.5\times10^9$ entries, against 884,790 non-zeros in $H$. So $G$ is never built. One step of the power method is
 
@@ -179,7 +180,7 @@ pagerank.graph:DirectedGraph
 pagerank.graph:from_edge_list
 ```
 
-**Power iteration.** The state is a float64 vector, because the residual is compared with $10^{-10}$ and the vector holds values near $10^{-6}$. After each step the code checks that the vector still sums to 1 and raises if it does not. A wrong dangling term loses or creates mass, and this check turns that into an error instead of a quietly wrong ranking.
+**Power iteration.** The state is a float64 vector, because the residual is compared with $10^{-10}$ and the vector holds values near $10^{-6}$. After the last step the code checks that the vector still sums to 1 and raises if it does not. A wrong dangling term loses or creates mass, and this check turns that into an error instead of a quietly wrong ranking.
 
 ```inline
 pagerank.power:PageRankResult
@@ -402,7 +403,7 @@ print(f"clique members among the dangling nodes: {int(graph_none.dangling[clique
 assert int(graph_none.dangling.sum()) == 494
 ```
 
-**Modelling decision: peering in both directions.** The main results use `peering="both"`, and `none` is kept as a sensitivity check in section 8. I considered `none`, because "who pays whom" is the cleanest economic reading of a vote. Two things in the data made me drop it. First, peering is most of the data: 358,942 of the 525,848 relationships in the file. A peering link is an agreement between equals and carries traffic both ways, so an edge in each direction is the closest I can get to reading it as a vote. Second, the counts above show what happens without it: all 18 clique members are left with no out-link. They are the networks at the top of the hierarchy, and their rank, 22.5% of the total (section 8), would be spread evenly over every AS instead of passed along any link. Without peering the ranking also ends up close to CAIDA's customer cone (section 9.1), which already exists. With peering, PageRank says something the cone does not: how central an AS is in the interconnection graph as a whole.
+**Modelling decision: peering in both directions.** The main results use `peering="both"`, and `none` is kept as a sensitivity check in section 8. I considered `none`, because "who pays whom" is the cleanest economic reading of a vote. Two things in the data made me drop it. First, peering is most of the data: 358,942 of the 525,848 relationships in the file. A peering link is an agreement between equals and carries traffic both ways, so an edge in each direction is the closest I can get to reading it as a vote. Second, the counts above show what happens without it: all 18 clique members are left with no out-link. They are the networks at the top of the hierarchy, and their rank, 22.5% of the total (section 8), would be spread evenly over every AS instead of passed along any link. Without peering the ranking also ends up closer to CAIDA's customer cone (section 9.1), which already exists. With peering, PageRank says something the cone does not: how central an AS is in the interconnection graph as a whole.
 
 **Damping factor.** I use $\alpha = 0.85$, the value of the original PageRank paper and of the lecture. At that value a surfer follows $\alpha/(1-\alpha) \approx 5.7$ links on average before jumping, which is enough for rank to move up and across the hierarchy. Both ends of the range are worse for this graph. At $\alpha = 0.5$ every step is a random jump half of the time, so the links carry less weight. At $\alpha = 0.99$ the closed class described below holds 99% of the mass, the other 60,000 ASes end up close to zero, and the power method needs three times as many iterations (section 9.2). The value still matters: compared with 0.85, the order of the top ASes changes at both ends (Kendall tau-b about 0.55 and 0.64), so I report that sensitivity in section 9.2 instead of treating 0.85 as neutral.
 
@@ -603,9 +604,9 @@ print(f"clique members in the top 100: {int((clique_ranks <= 100).sum())} of {le
 print(f"worst-placed clique member: rank {int(clique_ranks[-1])}")
 ```
 
-**What the top of the ranking says.** I expected the top 20 to be the clique, the 18 networks at the top of the transit hierarchy. Only 4 of them made it: Lumen (AS3356), Cogent (AS174), Arelion (AS1299) and Zayo (AS6461). These four look like large transit providers. Each has between 2,400 and 6,500 customers and few peers (under 100, except Zayo with 409), and in PeeringDB their peering policy is restrictive or "No". Their rank comes from their customers, one vote per customer.
+**What the top of the ranking says.** I expected the top 20 to be the clique, the 18 networks at the top of the transit hierarchy. Only 4 of them made it: Lumen (AS3356), Cogent (AS174), Arelion (AS1299) and Zayo (AS6461). These four look like large transit providers. Each has between 2,400 and 6,500 customers and few peers (under 100, except Zayo with 409), and in PeeringDB their peering policy is restrictive or "No". Most of the rank that reaches them along links comes from their customers.
 
-The other 16 have more peers than customers, most of them by a lot. SG.GS (AS24482, rank 2) has 59 customers and 9,779 peers. Valve (AS32590) is a game company with no customers at all, and it still ranks 11th on 5,159 peers, which surprised me more than anything else in the table. PeeringDB lists three of the 16 as content networks (Valve, F5 and Gcore) and most of the rest as network service providers. They peer widely: 9 declare an open policy and 6 a selective one. Since I model a peering session as a link in each direction, each session is a vote, and 5,000 peers mean 5,000 votes.
+The other 16 have more peers than customers, most of them by a lot. SG.GS (AS24482, rank 2) has 59 customers and 9,779 peers. Valve (AS32590) is a game company with no customers at all, and it still ranks 11th on 5,159 peers, which surprised me more than anything else in the table. In PeeringDB, three of the 16 are content networks (Valve, F5 and Gcore) and nine are network service providers; the type is not in the table above. They peer widely: 9 declare an open policy, 6 a selective one and 1 a restrictive one. Since I model a peering session as a link in each direction, each session is a vote, and 5,000 peers mean 5,000 votes.
 
 Hurricane Electric (AS6939) is first because it has both: 2,243 customers and 7,733 peers, with an open policy.
 
@@ -633,6 +634,34 @@ comparison = pd.DataFrame(
     }
 )
 comparison.round(3)
+```
+
+Many ASes have no in-link at all. They all tie in both rankings, which raises the tau-b over all ASes, so the cell below repeats it without them. It also prints tau-b for other sizes of the union.
+
+```python
+has_in_link = in_degree > 0
+print(f"ASes with no in-link: {int((~has_in_link).sum()):,} ({(~has_in_link).mean():.0%})")
+print(f"Kendall tau-b, ASes with an in-link: {kendall_tau(pr, in_degree, subset=has_in_link):.3f}")
+for k in (100, 1000, 5000):
+    union_k = np.union1d(order_pr[:k], ranking(in_degree)[:k])
+    print(f"Kendall tau-b, top-{k} union: {kendall_tau(pr, in_degree, subset=union_k):.3f}")
+```
+
+The two top 10 lists side by side:
+
+```python
+def label(node: int) -> str:
+    asn = int(build.asns[node])
+    return f"{AS_NAMES.get(asn, ('', ''))[0]} (AS{asn})"
+
+
+pd.DataFrame(
+    {
+        "by PageRank": [label(node) for node in order_pr[:10]],
+        "by in-degree": [label(node) for node in ranking(in_degree)[:10]],
+    },
+    index=range(1, 11),
+)
 ```
 
 ```python
@@ -721,7 +750,15 @@ print(f"Kendall tau-b, both vs none: {kendall_tau(pr, pr_none):.3f}")
 assert result_none.converged and abs(pr_none.sum() - 1) < 1e-12
 ```
 
-Without peering, the clique is among the ASes with no out-link, and the top of the ranking changes a lot: the top-20 overlap between the two conventions is only 0.25. This is where the dangling treatment matters on real data. The mass of the dangling ASes is not lost: it is spread uniformly over all ASes at every step, and the vector still sums to 1.
+Without peering, the clique is among the ASes with no out-link, and the top of the ranking changes a lot: the top-20 overlap between the two conventions is only 0.25. This is where having a dangling treatment matters on real data. The mass of the dangling ASes is not lost: it is spread uniformly over all ASes at every step, and the vector still sums to 1. Leaving the matrix substochastic and normalising at the end gives the same vector here too:
+
+```python
+system = (sp.identity(graph_none.n) - ALPHA_MAIN * graph_none.transpose).tocsc()
+z_none = scipy.sparse.linalg.spsolve(system, np.full(graph_none.n, (1 - ALPHA_MAIN) / graph_none.n))
+l1_gap = np.abs(z_none / z_none.sum() - pr_none).sum()
+print(f"L1 difference, normalised solve vs solver: {l1_gap:.1e}")
+assert l1_gap < 1e-9
+```
 
 ```python
 rank_none = rank_positions(pr_none)
@@ -755,7 +792,7 @@ Two short extensions, after the core answers above.
 
 ### 9.1 Customer cone as an external reference
 
-CAIDA also ships, for the same snapshot, the *customer cone* of every AS: the ASes reachable from it by going down customer links. It is an independent size measure, computed from paths and not from this graph's edges, so it can serve as a reference ranking. The code below reads the cone file and, as a check, recomputes cones directly from the relationships.
+CAIDA also ships, for the same snapshot, the *customer cone* of every AS: the ASes reachable from it by going down customer links. It is a size measure that CAIDA computes from the observed paths and the same inferred relationships. That makes it an external reference ranking, but not independent evidence. The code below reads the cone file and, as a check, recomputes cones directly from the relationships.
 
 ```inline
 pagerank.caida:CustomerCones
@@ -859,20 +896,29 @@ The estimate holds and is loose: the observed rate is below $\alpha$ because the
 - Peering links are under-observed in BGP data, because they are only announced to the peer and its customers. So the graph under-counts them, and the true share of peering edges is probably above the 81% measured here.
 - PageRank here measures position in the graph of agreements. It does not measure traffic, revenue or the reach of an AS in any physical sense.
 - A single damping factor, 0.85, is used for the main results, from the web setting. Section 9.2 shows how far the ranking moves for other values.
+- Peering is tested only as both directions or none. Weights between the two, and several snapshots over time, would be the next experiments.
 
 **Conclusions.**
 
-The data fixed most of the modelling. A customer pays its provider, so the customer-provider edge points up. Peering was the one real decision, and it moves the ranking a lot. With an edge each way no AS is dangling, and the networks that peer widely rise to the top. Without peering, 494 ASes are dangling, all 18 clique members among them, and only 5 of the top 20 stay in the top 20.
+The data says who pays whom. Reading that payment as a vote for the provider is a choice, and so is what to do with peering. I tested the second one, and it moves the ranking a lot. With an edge each way no AS is dangling, and the networks that peer widely rise to the top. Without peering, 494 ASes are dangling, all 18 clique members among them, and only 5 of the top 20 stay in the top 20.
 
-The dangling treatments agree on this graph. With uniform teleportation, replacing the dangling rows and normalising the solution at the end give the same vector; section 4 checks it on a fixture whose answer I derived by hand. The number that changes is the mass on dangling ASes, 22.5% without peering and none with it, and that comes from the modelling decision.
+The dangling treatments agree on this graph. With uniform teleportation, replacing the dangling rows and normalising the solution at the end give the same vector; section 4 checks it on a fixture whose answer I derived by hand, and section 8 on the real graph. The number that changes is the mass on dangling ASes, 22.5% without peering and none with it, and that comes from the modelling decision.
 
 A high PageRank means an AS is central in the graph of commercial agreements. The clique is near the top, with 14 of its 18 members in the top 100, but only 4 of them make the top 20. The rest of the top 20 are networks with thousands of peers and few customers. Hurricane Electric is first because it has both.
 
-In-degree is where PageRank has to justify itself, and at the top it barely does. The two rankings share 9 of the top 10 and 44 of the top 50, with a Kendall tau-b of 0.977 over all ASes, so counting in-links already tells you who is on top. Further down they separate (tau-b 0.735 on the top-1000 union), and the differences are the ones the method predicts. PageRank puts AS721 (US Department of Defense) 582nd on 3 in-links; in-degree puts it 12,867th. The ASes that in-degree prefers have around 140 in-links each, and each of those links delivers over ten times less rank. Six of the ten get their in-links mostly from peers with more than a thousand out-links, which split their rank very thin. That is the vote dilution I had seen in the lecture on the four-page example, here on 80,000 ASes. The other four collect theirs from small customers that have little rank to pass on.
+In-degree is where PageRank has to justify itself, and at the top it barely does. The two rankings share 9 of the top 10 and 44 of the top 50, so counting in-links already gives almost the same names. The order is another matter: tau-b is 0.735 on the top-1000 union, and the 0.977 over all ASes is raised by the 70% that have no in-link and tie in both rankings. The differences are the ones the method predicts. PageRank puts AS721 (US Department of Defense) 582nd on 3 in-links; in-degree puts it 12,867th. The ASes that in-degree prefers have around 140 in-links each, and each of those links delivers over ten times less rank. Six of the ten get half or more of their in-links from ASes with more than a thousand out-links, which split their rank very thin. That is the vote dilution I had seen in the lecture on the four-page example, here on 80,000 ASes. The other four collect most of theirs from small customers that have little rank to pass on.
 
-The extensions agree with this reading. CAIDA's customer cone matches the ranking without peering (tau-b 0.625) and hardly matches the main one (0.095), so with peering PageRank measures something the cone does not. The power method needs 25, 69 and 215 iterations at alpha 0.5, 0.85 and 0.99, fewer than the alpha^k estimate each time. The top of the ranking does move with alpha, though, and 0.85 is a convention I borrowed from the web.
+The extensions agree with this reading. CAIDA's customer cone agrees much better with the ranking without peering (tau-b 0.625) than with the main one (0.095), so with peering PageRank measures something the cone does not. The power method needs 25, 69 and 215 iterations at alpha 0.5, 0.85 and 0.99, fewer than the alpha^k estimate each time. The top of the ranking does move with alpha, though, and 0.85 is a convention I borrowed from the web.
 
 My short version of the project: on the AS graph, PageRank is in-degree with better weights, and how peering is modelled matters more than the algorithm.
+
+## References
+
+- The CAIDA AS Relationships Dataset, 2026-09-01, https://www.caida.org/catalog/datasets/as-relationships/
+- M. Luckie, B. Huffaker, k. claffy, A. Dhamdhere, V. Giotsas. *AS Relationships, Customer Cones, and Validation.* IMC, 2013.
+- L. Page, S. Brin, R. Motwani, T. Winograd. *The PageRank Citation Ranking: Bringing Order to the Web.* Stanford InfoLab, 1999.
+- A. N. Langville, C. D. Meyer. *Google's PageRank and Beyond: The Science of Search Engine Rankings.* Princeton University Press, 2006.
+- PeeringDB, https://www.peeringdb.com, and ARIN RDAP for AS 721, retrieved 2026-11-23.
 
 ```python
 print(f"total run time of this notebook: {time.perf_counter() - T0:.0f} s")

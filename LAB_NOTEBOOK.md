@@ -1964,3 +1964,55 @@ run.
   executed notebook, the README results and the lock file are done, and the
   docstrings no longer refer to files outside the package.
 - The tag `v1.0` is local; it is pushed with the branch.
+
+## 2026-12-01 — Corrections after a full review of the notebook
+
+The submission notebook was reviewed sentence by sentence against the code and
+the data. The code and every printed result were right. Several sentences were
+not, and they are corrected here. The tag `v1.0` still points to the version
+before these corrections.
+
+### What broke
+
+- **The job of teleportation.** Section 2 said that teleportation is what makes
+  the answer unique. On this graph it is not: there is one closed class and no
+  dangling AS, so the stationary vector is unique with alpha = 1 (two different
+  starts give the same vector, L1 difference 1.1e-14). What teleportation does
+  is give rank to the 60,109 transient ASes.
+- **"Further down they separate".** The order of PageRank and in-degree differs
+  more near the top, not less: tau-b is 0.680 on the top-100 union, 0.735 on
+  the top-1000 union and 0.752 on the top-5000 union. The 0.977 over all ASes is
+  raised by the 55,997 ASes (70%) with no in-link, which tie in both rankings.
+  Without them it is 0.864. Both facts are now printed in section 7.
+- **The 28 IXP ASes** were said to be kept. None of them appears in a
+  relationship, so none is a node. This was already logged during the data
+  preparation and the notebook still said the opposite.
+- **The sum check** was said to run after each step. It runs once, at the end.
+- **The customer cone** was called independent. CAIDA computes it from the same
+  inferred relationships.
+- **What the data fixes.** The conclusions said that the data fixes the vote
+  direction, and section 1 lists it as a decision. Section 1 was right.
+- **Smaller ones.** Two inexact sentences on the senders of in-links, one on
+  where the rank of the clique comes from, "matches" for a tau-b of 0.625, two
+  docstrings.
+
+### Decisions
+
+- The two top-10 lists are shown side by side, as the brief asks.
+- The equality of the dangling treatments is now checked on the real graph too
+  (L1 difference 2.6e-11), where before it was checked only on the fixture.
+- A reference list is added. The terms of the CAIDA dataset require the
+  citation; the wording is the one in the dataset's own README file.
+
+### Verified
+
+- 150 tests pass. The notebook (83 cells, 40 of them code) runs from an empty
+  directory with the download and no error. No cell that existed before changes
+  its output, and the changes in `src/` are to docstrings only.
+- On the full graph the solver agrees with networkx to an L1 difference of
+  2.6e-10, with and without peering. This check is not in the notebook.
+
+### Open items
+
+- What was learned from the implementation, still to be written.
+- The README repeats two of the corrected sentences.

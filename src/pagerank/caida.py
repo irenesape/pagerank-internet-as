@@ -504,9 +504,9 @@ def build_edge_list(
     data, so every variant can be built and compared from one read:
 
     * ``vote`` -- which endpoint of a customer-provider link the edge points
-      to. The default ``customer_to_provider`` is the reading argued for:
-      a customer paying for transit endorses its provider, so the
-      edge runs customer -> provider and mass flows up towards the core.
+      to. The default is ``customer_to_provider``: a customer paying for
+      transit endorses its provider, so the edge runs customer -> provider
+      and mass flows up towards the core.
     * ``peering`` -- whether a peer-to-peer link contributes edges at all.
       ``both`` adds an edge each way (peering is symmetric); ``none`` adds
       nothing, which makes the transit-free clique dangle.

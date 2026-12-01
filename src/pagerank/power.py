@@ -96,7 +96,7 @@ def pagerank_power(
         max_iter: Maximum number of iterations before giving up (returns
             ``converged=False``; does not raise).
         teleport: Teleport distribution ``v``; uniform ``1/n`` when ``None``.
-        x0: Initial iterate; the teleport distribution when ``None``.
+        x0: Initial iterate; uniform ``1/n`` when ``None``.
 
     Returns:
         A :class:`PageRankResult`. ``vector`` sums to 1.
