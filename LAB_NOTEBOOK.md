@@ -2116,3 +2116,41 @@ before these corrections.
 - The notebook runs from an empty directory with no error. Apart from the new
   cell, the moved cells and the run time, every code cell gives the same
   output as before. 150 tests pass.
+
+## 2026-12-03 — Precision fixes before the last review
+
+### Changes
+
+- **Worked example.** AS721's senders do not pass on almost all of their rank:
+  AS27064 has one out-link and sends AS721 all it passes along links, the
+  other two have two out-links each and send it half. The column is renamed
+  "share sent (before damping)", because it is $\pi_j / d_j$ before the
+  factor $\alpha$. AS33667 is the AS that in-degree ranks most above PageRank
+  only within the union of the two top 1,000 lists, and the text now says so.
+- **Section 2.** $\pi$ is a column vector, not a row vector. The 142 steps of
+  the stopping rule are called an estimate that ignores the size of the first
+  difference, and the residual is defined as the L1 difference between
+  successive iterates.
+- **Section 9.2.** "The estimate holds and is loose" becomes "The measured
+  counts are well below the estimate".
+- **Conclusion.** "in-degree with better weights" becomes "in-degree with
+  weighted votes": the project does not show that one ranking is better.
+- **Clarity.** The question of the project is stated under the title. The
+  peering share is given both as 68% of the relationships and 81% of the
+  directed edges. Equal edge weights are listed as a decision. "The evidence"
+  says what each comparison measures. The tie argument for ASes with no
+  in-link is stated exactly: their PageRank is the teleportation share alone,
+  so every pair between one of them and an AS with an in-link is concordant.
+  "per in-link" becomes "share per in-link (before damping)", the overlap of
+  section 8 prints counts ("5 of 20"), and the first cell gives the tested
+  versions and the download size.
+- **Damping paragraph.** "Both ends of the range are worse" becomes "Both
+  ends of the range trade something away".
+
+### Verified
+
+- 68% is 358,942 of 525,848 relationships; 81% is 717,884 of 884,790 directed
+  edges, since the remaining 166,906 edges are the customer-provider links.
+- The notebook runs from an empty directory with no error. Apart from the
+  renamed labels, the counts in section 8 and the run time, every code cell
+  gives the same output as before. 150 tests pass.

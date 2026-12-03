@@ -4,6 +4,8 @@
 
 Internet and Networked Economy, MATT, ETSETB, UPC. Programming assignment, Project 3.4: PageRank on a non-web graph.
 
+**Question.** Does PageRank tell us more than in-degree about which autonomous systems are central in CAIDA's graph of commercial relationships?
+
 <!-- cell -->
 
 ## 0. Summary
@@ -17,7 +19,7 @@ Internet and Networked Economy, MATT, ETSETB, UPC. Programming assignment, Proje
 
 <!-- cell -->
 
-The notebook needs numpy, scipy, pandas and matplotlib, and nothing else outside the Python standard library.
+The notebook needs numpy, scipy, pandas and matplotlib, and nothing else outside the Python standard library. Tested with Python 3.11.2, NumPy 2.4.6, SciPy 1.17.1, pandas 2.3.3 and Matplotlib 3.11.2. The first run downloads two CAIDA files (3.4 MB) and checks their md5 sums; later runs use the local copy.
 
 ```python
 from __future__ import annotations
@@ -142,7 +144,7 @@ Some choices are facts from the data and some are decisions.
 **Decisions.**
 
 1. *Vote direction.* PageRank needs an edge to mean "endorses". I let a customer endorse its provider: the edge runs customer to provider, so rank flows up the hierarchy towards the networks that many others pay for transit.
-2. *Peering links.* A peering link says nothing about who endorses whom. I either add an edge in each direction (`both`) or leave peering out (`none`). The counts in section 5 show why this matters: most edges are peering edges, and without them 494 ASes have no out-link, the whole clique included. The decision is argued in section 5.
+2. *Peering links.* A peering link says nothing about who endorses whom. I either add an edge in each direction (`both`) or leave peering out (`none`). Every edge has the same weight, which is also a choice. The counts in section 5 show why this matters: most edges are peering edges, and without them 494 ASes have no out-link, the whole clique included. The decision is argued in section 5.
 3. *Duplicates and self-loops* are removed and counted. Every AS that appears in a relationship is kept. The header also lists 28 IXP ASes (internet exchange points), but none of them appears in a relationship, so none is a node of the graph.
 
 <!-- cell -->
@@ -155,7 +157,7 @@ Some choices are facts from the data and some are decisions.
 - $S = H + \frac{1}{N}\, w\,\mathbf 1^T$, where $w_i = 1$ for dangling rows and 0 otherwise. A dangling AS now jumps to any AS with probability $1/N$, so every row of $S$ sums to 1.
 - $G = \alpha S + (1-\alpha)\frac{1}{N}\mathbf 1\mathbf 1^T$. With probability $1-\alpha$ the surfer jumps to a uniformly random AS (teleportation).
 
-PageRank is the row vector $\pi$ with $\pi^T = \pi^T G$ and $\pi^T\mathbf 1 = 1$. For $0<\alpha<1$ every entry of $G$ is positive, so $G$ is primitive. By the Perron-Frobenius theorem, $\pi$ exists, is unique and is strictly positive. This holds for any graph. The AS graph is not irreducible (section 5): without teleportation the stationary vector would still be unique, because there is one closed class and no dangling AS, but it would be zero on every AS outside that class. Here, teleportation is what gives those ASes a positive rank.
+PageRank is the column vector $\pi$ with $\pi^T = \pi^T G$ and $\pi^T\mathbf 1 = 1$. For $0<\alpha<1$ every entry of $G$ is positive, so $G$ is primitive. By the Perron-Frobenius theorem, $\pi$ exists, is unique and is strictly positive. This holds for any graph. The AS graph is not irreducible (section 5): without teleportation the stationary vector would still be unique, because there is one closed class and no dangling AS, but it would be zero on every AS outside that class. Here, teleportation is what gives those ASes a positive rank.
 
 **The update that is actually computed.** $G$ would have $80{,}510^2 \approx 6.5\times10^9$ entries, against 884,790 non-zeros in $H$. So $G$ is never built. One step of the power method is
 
@@ -165,7 +167,7 @@ which costs one sparse product. In the code the matrix is stored transposed, bec
 
 **Dangling treatment.** The term $\alpha\,\pi^T w$ is the mass sitting on dangling ASes, and it is spread uniformly. With uniform teleportation this gives the same vector as leaving $H$ substochastic, solving the linear system, and normalising the result to sum 1. Section 4 checks this on a fixture.
 
-**Stopping rule.** Iterate until $\|\pi^{(k+1)}-\pi^{(k)}\|_1 < 10^{-10}$. Each step shrinks the error by at least a factor $\alpha$, so about $\lceil \ln(10^{-10}) / \ln \alpha \rceil$ steps are enough, 142 for $\alpha=0.85$. Section 9.2 shows that the actual counts are lower.
+**Stopping rule.** Iterate until the residual, the L1 difference between successive iterates, is below $10^{-10}$: $\|\pi^{(k+1)}-\pi^{(k)}\|_1 < 10^{-10}$. Each step shrinks that difference by at least a factor $\alpha$, which gives about $\lceil \ln(10^{-10}) / \ln \alpha \rceil$ steps, 142 for $\alpha=0.85$. This is an estimate that ignores the size of the first difference. Section 9.2 shows that the actual counts are lower.
 
 <!-- cell -->
 
@@ -173,7 +175,7 @@ which costs one sparse product. In the code the matrix is stored transposed, bec
 
 The cells in this section define everything the later sections use. The first one is the PageRank solver, the code of the update in section 2. The rest is support code: graph storage, reading the data, ranking metrics, graph structure and the dense course construction. It is shown in full but can be skipped on a first read. Nothing outside the Python standard library, NumPy, SciPy, pandas and matplotlib is used, and no PageRank routine comes from a library.
 
-**Power iteration.** The state is a float64 vector, because the residual is compared with $10^{-10}$ and the vector holds values near $10^{-6}$. After the last step the code checks that the vector still sums to 1 and raises if it does not. A wrong dangling term loses or creates mass, and this check turns that into an error instead of a quietly wrong ranking. The loop is the update of section 2, line by line. `pt @ x` is the sparse product $\pi^{(k)T}H$, stored transposed: it moves rank along the links. `m` is the rank on dangling ASes, $\pi^{(k)T}w$, and `(alpha * m + (1.0 - alpha)) * v` is the uniform term: teleportation plus the redistributed dangling mass. `r` is the L1 residual of the stopping rule.
+**Power iteration.** The state is a float64 vector, because the residual is compared with $10^{-10}$ and the vector holds values near $10^{-6}$. After the last step the code checks that the vector still sums to 1 and raises if it does not. A wrong dangling term loses or creates mass, and this check turns that into an error instead of a quietly wrong ranking. The loop is the update of section 2, line by line. `pt @ x` is the sparse product $\pi^{(k)T}H$, stored transposed: it moves rank along the links. `m` is the rank on dangling ASes, $\pi^{(k)T}w$, and `(alpha * m + (1.0 - alpha)) * v` is the uniform term: teleportation plus the redistributed dangling mass. `r` is the residual of the stopping rule, the L1 difference between successive iterates.
 
 ```inline
 pagerank.power:pagerank_power
@@ -408,9 +410,9 @@ print(f"clique members among the dangling nodes: {int(graph_none.dangling[clique
 assert int(graph_none.dangling.sum()) == 494
 ```
 
-**Modelling decision: peering in both directions.** The main results use `peering="both"`, and `none` is kept as a sensitivity check in section 8. I considered `none`, because "who pays whom" is the cleanest economic reading of a vote. Two things in the data made me drop it. First, peering is most of the data: 358,942 of the 525,848 relationships in the file. A peering link is an agreement between equals and carries traffic both ways, so an edge in each direction is the closest I can get to reading it as a vote. Second, the counts above show what happens without it: all 18 clique members are left with no out-link. They are the networks at the top of the hierarchy, and their rank would be spread evenly over every AS instead of passed along any link. Together with the other 476 ASes left without out-links, they hold 22.5% of the total (section 8). Without peering the ranking also ends up closer to CAIDA's customer cone (section 9.1), which already exists. With peering, PageRank says something the cone does not: how central an AS is in the interconnection graph as a whole.
+**Modelling decision: peering in both directions.** The main results use `peering="both"`, and `none` is kept as a sensitivity check in section 8. I considered `none`, because "who pays whom" is the cleanest economic reading of a vote. Two things in the data made me drop it. First, peering is most of the data: 358,942 of the 525,848 relationships in the file (68%), which become 81% of the directed edges because each gives two. A peering link is an agreement between equals and carries traffic both ways, so an edge in each direction is the closest I can get to reading it as a vote. Second, the counts above show what happens without it: all 18 clique members are left with no out-link. They are the networks at the top of the hierarchy, and their rank would be spread evenly over every AS instead of passed along any link. Together with the other 476 ASes left without out-links, they hold 22.5% of the total (section 8). Without peering the ranking also ends up closer to CAIDA's customer cone (section 9.1), which already exists. With peering, PageRank says something the cone does not: how central an AS is in the interconnection graph as a whole.
 
-**Damping factor.** I use $\alpha = 0.85$, the value of the original PageRank paper and of the lecture. At that value a surfer follows $\alpha/(1-\alpha) \approx 5.7$ links on average before jumping, which is enough for rank to move up and across the hierarchy. Both ends of the range are worse for this graph. At $\alpha = 0.5$ every step is a random jump half of the time, so the links carry less weight. At $\alpha = 0.99$ the closed class described below holds 99% of the mass, the other 60,000 ASes end up close to zero, and the power method needs three times as many iterations (section 9.2). The value still matters: compared with 0.85, the order of the top ASes changes at both ends (Kendall tau-b about 0.55 and 0.64), so I report that sensitivity in section 9.2 instead of treating 0.85 as neutral.
+**Damping factor.** I use $\alpha = 0.85$, the value of the original PageRank paper and of the lecture. At that value a surfer follows $\alpha/(1-\alpha) \approx 5.7$ links on average before jumping, which is enough for rank to move up and across the hierarchy. Both ends of the range trade something away. At $\alpha = 0.5$ every step is a random jump half of the time, so the links carry less weight. At $\alpha = 0.99$ the closed class described below holds 99% of the mass, the other 60,000 ASes end up close to zero, and the power method needs three times as many iterations (section 9.2). The value still matters: compared with 0.85, the order of the top ASes changes at both ends (Kendall tau-b about 0.55 and 0.64), so I report that sensitivity in section 9.2 instead of treating 0.85 as neutral.
 
 **Reducibility.** A random surfer without teleportation would eventually be stuck in a closed class, a set of ASes with no edge leaving it. The strongly connected components show how the primary graph is built.
 
@@ -644,14 +646,14 @@ pd.DataFrame(
 )
 ```
 
-**A worked example: AS721.** The US Department of Defense network has 3 in-links. In-degree puts it 12,867th; PageRank puts it 582nd. The cell below lists its three senders: each has one or two out-links, so it passes on almost all of its rank. For contrast it shows AS33667 (Comcast, Central California), the AS that in-degree ranks most above PageRank. It has 142 in-links, mostly from small networks with no in-link of their own and little rank to give. Its 142 votes together deliver less than AS721's three.
+**A worked example: AS721.** The US Department of Defense network has 3 in-links. In-degree puts it 12,867th; PageRank puts it 582nd. The cell below lists its three senders. AS27064 has one out-link, so all the rank it passes along links goes to AS721; the other two have two out-links each and send it half. The last column is that share, $\pi_j / d_j^{\text{out}}$, before the damping factor multiplies it. For contrast the cell also shows AS33667 (Comcast, Central California), the AS that in-degree ranks most above PageRank within the union of the two top 1,000 lists. It has 142 in-links, mostly from small networks with no in-link of their own and little rank to give. Its 142 votes together deliver less than AS721's three.
 
 ```python
 transpose = graph.transpose.tocsr()  # row `node` lists the in-neighbours of `node`
 
 
 def senders(asn: int) -> pd.DataFrame:
-    """The in-neighbours of an AS and the rank each of them delivers to it."""
+    """The in-neighbours of an AS and the share of its rank each of them sends to it."""
     node = int(index_of(build.asns, np.array([asn]))[0])
     tails = transpose.indices[transpose.indptr[node] : transpose.indptr[node + 1]]
     return pd.DataFrame(
@@ -660,7 +662,7 @@ def senders(asn: int) -> pd.DataFrame:
             "sender rank": pr_rank[tails],
             "sender out-links": graph.out_degree[tails],
             "sender in-links": in_degree[tails].astype(int),
-            "rank delivered": pr[tails] / graph.out_degree[tails],
+            "share sent (before damping)": pr[tails] / graph.out_degree[tails],
         }
     )
 
@@ -669,13 +671,14 @@ for asn in (721, 33667):
     node = int(index_of(build.asns, np.array([asn]))[0])
     sent = senders(asn)
     print(f"AS{asn}: {int(in_degree[node])} in-links, PageRank rank {int(pr_rank[node]):,}, in-degree rank {int(in_rank[node]):,}")
-    print(f"  rank delivered: total {sent['rank delivered'].sum():.1e}, median per in-link {sent['rank delivered'].median():.1e}")
+    share = sent["share sent (before damping)"]
+    print(f"  share sent (before damping): total {share.sum():.1e}, median per in-link {share.median():.1e}")
     print(f"  senders with no in-link of their own: {int((sent['sender in-links'] == 0).sum())} of {len(sent)}")
 with pd.option_context("display.float_format", "{:.1e}".format):
     display(senders(721))
 ```
 
-**The evidence.** The rest of this section gives the numbers behind the finding.
+**The evidence.** The rest of this section gives the numbers behind the finding. The top-k overlap measures whether the two rankings pick the same networks, Kendall tau-b whether they put a given set of networks in the same order, and the table of disagreements shows how much rank each in-link brings.
 
 ```python
 union_top = np.union1d(order_pr[:1000], ranking(in_degree)[:1000])
@@ -693,7 +696,7 @@ comparison = pd.DataFrame(
 comparison.round(3)
 ```
 
-Many ASes have no in-link at all. They all tie in both rankings, which raises the tau-b over all ASes, so the cell below repeats it without them. It also prints tau-b for other sizes of the union.
+Many ASes have no in-link at all. Their PageRank is the teleportation share alone, so they tie at the bottom of both rankings, below every AS with an in-link. Every pair made of one of them and an AS with an in-link is therefore concordant, which raises the tau-b over all ASes, so the cell below repeats it without them. It also prints tau-b for other sizes of the union.
 
 ```python
 has_in_link = in_degree > 0
@@ -720,7 +723,7 @@ fig.tight_layout()
 plt.show()
 ```
 
-**Where they disagree.** The comparison is restricted to the 1000 best ASes by either measure, so that it is between networks that matter to at least one of them. For each AS the table gives the shift in rank and what its in-neighbours look like. The last column is the average amount that one in-link delivers, the term $\pi_j / d_j^{\text{out}}$ of the update averaged over the in-neighbours $j$.
+**Where they disagree.** The comparison is restricted to the 1000 best ASes by either measure, so that it is between networks that matter to at least one of them. For each AS the table gives the shift in rank and what its in-neighbours look like. The last column is the average share that one in-link sends, the term $\pi_j / d_j^{\text{out}}$ of the update before damping, averaged over the in-neighbours $j$.
 
 ```python
 def in_link_contribution(node: int) -> float:
@@ -738,7 +741,7 @@ def disagreements(candidates: np.ndarray, direction: str, k: int = 10) -> pd.Dat
     for node in chosen:
         row = as_row(node)
         row["rank shift"] = abs(int(shift[node]))
-        row["per in-link"] = in_link_contribution(node)
+        row["share per in-link (before damping)"] = in_link_contribution(node)
         row["better by"] = direction
         rows.append(row)
     return pd.DataFrame(rows)
@@ -747,15 +750,16 @@ def disagreements(candidates: np.ndarray, direction: str, k: int = 10) -> pd.Dat
 higher_pr = disagreements(union_top[shift[union_top] < 0], "PageRank")
 higher_in = disagreements(union_top[shift[union_top] > 0], "in-degree")
 pd.concat([higher_pr, higher_in], ignore_index=True)[
-    ["better by", "ASN", "name", "peering policy", "rank", "in-degree rank", "rank shift", "in-degree", "peers", "customers", "per in-link"]
+    ["better by", "ASN", "name", "peering policy", "rank", "in-degree rank", "rank shift", "in-degree", "peers", "customers", "share per in-link (before damping)"]
 ]
 ```
 
 **Vote dilution.** An in-link from a large AS with many out-links delivers little, because the sender splits its rank over all its out-links. An AS can have a high in-degree and still receive little rank if its in-links come from senders that are small or that link to many others.
 
 ```python
-print(f"median rank per in-link, ASes that PageRank ranks higher: {higher_pr['per in-link'].median():.2e}")
-print(f"median rank per in-link, ASes that in-degree ranks higher: {higher_in['per in-link'].median():.2e}")
+column = "share per in-link (before damping)"
+print(f"median share per in-link, ASes that PageRank ranks higher: {higher_pr[column].median():.2e}")
+print(f"median share per in-link, ASes that in-degree ranks higher: {higher_in[column].median():.2e}")
 ```
 
 <!-- cell -->
@@ -782,7 +786,8 @@ print(f"PageRank mass on dangling ASes  {dangling_mass:.4f}")
 print(f"clique members that dangle      {int(graph_none.dangling[clique_nodes].sum())} of {len(clique_nodes)}")
 print()
 for k in (10, 20, 50, 100):
-    print(f"top-{k:<3d} overlap, both vs none: {top_k_overlap(pr, pr_none, k):.2f}")
+    overlap = top_k_overlap(pr, pr_none, k)
+    print(f"top-{k:<3d} overlap, both vs none: {overlap:.2f} ({round(overlap * k)} of {k})")
 print(f"Kendall tau-b, both vs none: {kendall_tau(pr, pr_none):.3f}")
 assert result_none.converged and abs(pr_none.sum() - 1) < 1e-12
 ```
@@ -920,7 +925,7 @@ for alpha in (0.50, 0.85, 0.99):
 pd.DataFrame(rows).round(3)
 ```
 
-The estimate holds and is loose: the observed rate is below $\alpha$ because the second eigenvalue of the matrix is smaller than $\alpha$. The top of the ranking changes with $\alpha$: a smaller $\alpha$ puts more weight on teleportation and a larger one on the link structure.
+The measured counts are well below the estimate: the observed rate is below $\alpha$ because the second eigenvalue of the matrix is smaller than $\alpha$. The top of the ranking changes with $\alpha$: a smaller $\alpha$ puts more weight on teleportation and a larger one on the link structure.
 
 <!-- cell -->
 
@@ -947,7 +952,7 @@ In-degree is where PageRank has to justify itself, and at the top it barely does
 
 The extensions agree with this reading. CAIDA's customer cone agrees much better with the ranking without peering (tau-b 0.625) than with the main one (0.095), so with peering PageRank measures something the cone does not. The power method needs 25, 69 and 215 iterations at alpha 0.5, 0.85 and 0.99, fewer than the alpha^k estimate each time. The top of the ranking does move with alpha, though, and 0.85 is a convention I borrowed from the web.
 
-My short version of the project: on the AS graph, PageRank is in-degree with better weights, and how peering is modelled matters more than the algorithm.
+My short version of the project: on the AS graph, PageRank is in-degree with weighted votes, and how peering is modelled matters more than the algorithm.
 
 **What I learned.**
 
