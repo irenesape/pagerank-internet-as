@@ -403,7 +403,7 @@ print(f"clique members among the dangling nodes: {int(graph_none.dangling[clique
 assert int(graph_none.dangling.sum()) == 494
 ```
 
-**Modelling decision: peering in both directions.** The main results use `peering="both"`, and `none` is kept as a sensitivity check in section 8. I considered `none`, because "who pays whom" is the cleanest economic reading of a vote. Two things in the data made me drop it. First, peering is most of the data: 358,942 of the 525,848 relationships in the file. A peering link is an agreement between equals and carries traffic both ways, so an edge in each direction is the closest I can get to reading it as a vote. Second, the counts above show what happens without it: all 18 clique members are left with no out-link. They are the networks at the top of the hierarchy, and their rank, 22.5% of the total (section 8), would be spread evenly over every AS instead of passed along any link. Without peering the ranking also ends up closer to CAIDA's customer cone (section 9.1), which already exists. With peering, PageRank says something the cone does not: how central an AS is in the interconnection graph as a whole.
+**Modelling decision: peering in both directions.** The main results use `peering="both"`, and `none` is kept as a sensitivity check in section 8. I considered `none`, because "who pays whom" is the cleanest economic reading of a vote. Two things in the data made me drop it. First, peering is most of the data: 358,942 of the 525,848 relationships in the file. A peering link is an agreement between equals and carries traffic both ways, so an edge in each direction is the closest I can get to reading it as a vote. Second, the counts above show what happens without it: all 18 clique members are left with no out-link. They are the networks at the top of the hierarchy, and their rank would be spread evenly over every AS instead of passed along any link. Together with the other 476 ASes left without out-links, they hold 22.5% of the total (section 8). Without peering the ranking also ends up closer to CAIDA's customer cone (section 9.1), which already exists. With peering, PageRank says something the cone does not: how central an AS is in the interconnection graph as a whole.
 
 **Damping factor.** I use $\alpha = 0.85$, the value of the original PageRank paper and of the lecture. At that value a surfer follows $\alpha/(1-\alpha) \approx 5.7$ links on average before jumping, which is enough for rank to move up and across the hierarchy. Both ends of the range are worse for this graph. At $\alpha = 0.5$ every step is a random jump half of the time, so the links carry less weight. At $\alpha = 0.99$ the closed class described below holds 99% of the mass, the other 60,000 ASes end up close to zero, and the power method needs three times as many iterations (section 9.2). The value still matters: compared with 0.85, the order of the top ASes changes at both ends (Kendall tau-b about 0.55 and 0.64), so I report that sensitivity in section 9.2 instead of treating 0.85 as neutral.
 
@@ -912,10 +912,19 @@ The extensions agree with this reading. CAIDA's customer cone agrees much better
 
 My short version of the project: on the AS graph, PageRank is in-degree with better weights, and how peering is modelled matters more than the algorithm.
 
+**What I learned.**
+
+- I learned how to implement PageRank with sparse matrices so I could run it on more than 80,000 autonomous systems.
+- I learned why nodes with no outgoing links need special treatment and how to redistribute their probability mass.
+- My first test for the hand-calculated example passed without any assertions, so I added exact checks and made sure a deliberately wrong answer failed.
+- I was surprised that removing peering links changed 15 of the top 20 networks and produced 494 dangling nodes.
+- PageRank and in-degree shared nine of the top ten, but looking at individual votes showed me why a few concentrated votes can outweigh many diluted ones.
+- I came away understanding how much a ranking depends on the network I choose to model and what I treat as a link.
+
 ## References
 
 - The CAIDA AS Relationships Dataset, 2026-09-01, https://www.caida.org/catalog/datasets/as-relationships/
-- M. Luckie, B. Huffaker, k. claffy, A. Dhamdhere, V. Giotsas. *AS Relationships, Customer Cones, and Validation.* IMC, 2013.
+- M. Luckie, B. Huffaker, A. Dhamdhere, V. Giotsas, k. claffy. *AS Relationships, Customer Cones, and Validation.* IMC, 2013.
 - L. Page, S. Brin, R. Motwani, T. Winograd. *The PageRank Citation Ranking: Bringing Order to the Web.* Stanford InfoLab, 1999.
 - A. N. Langville, C. D. Meyer. *Google's PageRank and Beyond: The Science of Search Engine Rankings.* Princeton University Press, 2006.
 - PeeringDB, https://www.peeringdb.com, and ARIN RDAP for AS 721, retrieved 2026-11-23.

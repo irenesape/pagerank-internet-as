@@ -43,7 +43,7 @@ for a non-web graph. The AS topology was chosen instead, on four grounds:
   included, have no out-link; with an edge in each direction for peering, none
   do. The dangling-node treatment is therefore exercised by the dataset itself
   and not only by a synthetic corner case.
-- **An independent expert ranking exists.** CAIDA publishes customer cone sizes
+- **An external reference ranking exists.** CAIDA publishes customer cone sizes
   for the same snapshot, which gives the interpretation of the top-ranked nodes
   something external to be checked against. Most SNAP graphs ship no reference
   ordering at all.
@@ -100,8 +100,8 @@ so these are only worth doing once the core is finished and written up.
 first; it is cheaper, since the iteration counts fall out of the solver the
 core already needs, but it answers a question about the method rather than
 about the graph. The customer cone comparison is the last to go, because it is the only extension
-that feeds back into a core requirement: an independent expert ranking is
-evidence for or against the interpretation in question 3.
+that feeds back into a core requirement: an external reference ranking helps
+to check the interpretation in question 3.
 
 ## Scope and constraints
 
@@ -243,9 +243,10 @@ answers come first, the two extensions after them.
 ### Core
 
 1. **Modelling.** The graph has 80,510 ASes and 884,790 directed edges. A
-   customer-provider link is an edge from the customer to its provider, which
-   the data fixes. Peering is the real decision: each peering link becomes one
-   edge in each direction (`both`), and peering links are 81.1% of all edges.
+   customer-provider link is an edge from the customer to its provider. The
+   data says who pays whom; reading that payment as a vote for the provider is
+   a choice. Peering is the other decision: each peering link becomes one edge
+   in each direction (`both`), and peering links are 81.1% of all edges.
    Leaving them out (`none`) is kept as a sensitivity check.
 2. **Dangling nodes.** With peering in both directions no AS is dangling. With
    peering left out, 494 ASes have no out-link, all 18 clique members among
@@ -265,11 +266,13 @@ answers come first, the two extensions after them.
    agreements. It does not measure traffic.
 4. **PageRank versus in-degree.** The rankings agree on 9 of the top 10, 44 of
    the top 50 and 86 of the top 100 ASes, with a Kendall tau-b of 0.977 over all
-   ASes and 0.735 on the union of the two top 1000s. They separate further down,
-   for two reasons seen among the ten ASes that in-degree ranks most above
-   PageRank. Six get their in-links mostly from peers that link to more than a
-   thousand ASes, so each link carries little rank (vote dilution). The other
-   four get theirs from small customers that have little rank of their own.
+   ASes and 0.735 on the union of the two top 1000s. The 0.977 is raised by the
+   70% of the ASes that have no in-link and tie in both rankings; without them
+   it is 0.864. The order differs more than the names, for two reasons seen
+   among the ten ASes that in-degree ranks most above PageRank. Six get
+   half or more of their in-links from ASes with more than a thousand out-links,
+   so each link carries little rank (vote dilution). The other four get most of
+   theirs from small customers that have little rank of their own.
    The median rank delivered per in-link is 8.9e-7 for these ten, against 1.9e-5
    for the ten ASes that PageRank ranks most above in-degree. The clearest case
    is AS721, which PageRank puts 582nd on 3 in-links and in-degree puts

@@ -2016,3 +2016,39 @@ before these corrections.
 
 - What was learned from the implementation, still to be written.
 - The README repeats two of the corrected sentences.
+
+## 2026-12-03 — What I learned, one mass figure and the README
+
+### Changes
+
+- **What I learned.** Section 10 ends with what I learned from the
+  implementation, before the references. It closes the first open item of
+  2026-12-01.
+- **The mass of the clique.** Section 5 said that the 18 clique members hold
+  22.5% of the rank without peering. That figure is the mass of all 494 ASes
+  with no out-link; the clique alone holds 21.6%. The sentence now gives 22.5%
+  for the 494 ASes together.
+- **Author order of the IMC 2013 paper.** The reference listed k. claffy third.
+  The paper lists Luckie, Huffaker, Dhamdhere, Giotsas and claffy, in that
+  order.
+- **README.** It repeated corrected sentences: that the data fixes the vote
+  direction, that the rankings "separate further down", that six ASes get their
+  in-links mostly from peers, and that the customer cone is an independent
+  expert ranking. All now match the notebook.
+
+### Verified
+
+- The figures in the new section were checked against the data: 80,510 ASes,
+  5 of the top 20 kept without peering, 494 dangling ASes, 9 of the top 10
+  shared with in-degree. AS721's three senders rank 655th, 1,999th and 2,775th
+  and have 1, 2 and 2 out-links, so its votes are concentrated, not influential.
+- The notebook runs from an empty directory with no error. No output changes
+  except the run time. 150 tests pass.
+
+### Open items
+
+- The README still says the graph is directed by its economics alone, and the
+  numbered notebooks 01, 02 and 05 and the docstring of `structure.py` repeat
+  claims corrected in the submission notebook (uniqueness, "further down",
+  hubs, independence of the cone). `data/README.md` has two unresolved
+  "To verify" notes and lists the paper's authors in the wrong order.
