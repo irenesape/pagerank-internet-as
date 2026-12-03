@@ -5,7 +5,7 @@ retrospective, and retrospectives written from memory in December are fiction.
 This file is written as things happen.
 
 **How to use it:** one entry per working session, newest at the bottom, dated
-`YYYY-MM-DD`. Record *why* a decision was taken, not just what was decided —
+`YYYY-MM-DD`. Record *why* a decision was taken, not just what was decided:
 the reasoning is what you will need in the presentation. When something breaks,
 write down the symptom, the cause and the fix, even if the fix was trivial.
 Especially when it was embarrassing.
@@ -32,7 +32,7 @@ implementation is the graded work.
 - **Environment: `venv` + `requirements.txt`, not conda.** Three options were on
   the table. A *virtual environment* is an isolated interpreter plus its
   packages, so this project's numpy cannot collide with another project's.
-  *`requirements.txt`* is just a text list of what to install into it — it is
+  *`requirements.txt`* is just a text list of what to install into it; it is
   not isolation, it is the recipe. *conda* is a separate package manager that
   also installs non-Python binaries and manages the interpreter itself. conda
   earns its complexity when you need compiled dependencies outside PyPI (CUDA,
@@ -48,7 +48,7 @@ implementation is the graded work.
   change-documentation duties this project does not need; GPL-3.0 would force
   derivative works to stay GPL; CC-BY is meant for creative works and data, not
   software; no licence at all would mean nobody may legally reuse it. The MIT
-  grant covers **this code only** — the CAIDA data has its own terms.
+  grant covers **this code only**; the CAIDA data has its own terms.
 - **`data/` is git-ignored, `results/` is not.** CAIDA's acceptable use
   agreement does not grant redistribution rights, and the snapshots are large;
   git keeps every version of every file forever, so a committed dataset is
@@ -68,7 +68,7 @@ implementation is the graded work.
   ranking on the real graph without a known-good baseline is guesswork.
 - **Tests from day one, not later.** `tests/test_toy_graph.py` holds the exact
   PageRank of the toy graph as rationals: `p = (659/1769, 27713/141520,
-  2789/7076, 3/80)` for `alpha = 0.85`. Verified two ways — exact rational
+  2789/7076, 3/80)` for `alpha = 0.85`. Verified two ways: exact rational
   arithmetic against the fixed-point equations, and a numerical cross-check
   with `networkx`. Node 3 has no in-links, so its rank must be exactly
   `(1-alpha)/n = 3/80`, which is a good by-eye sanity check. The suite is green
@@ -85,7 +85,7 @@ repository permanently.
 
 So, two modes:
 
-- **While developing:** clear all outputs before committing (Kernel → Restart
+- **While developing:** clear all outputs before committing (Kernel > Restart
   Kernel and Clear All Outputs, or `nbstripout` as a pre-commit hook). Diffs
   then show only the code and prose that actually changed.
 - **For the final deliverable:** commit the notebooks **fully executed**, top to
@@ -105,8 +105,8 @@ Settled on **CPython 3.11.2** (Homebrew), with the virtual environment in
 `.venv/`.
 
 - **Why not 3.12.** It would have to be installed, and it buys nothing here.
-  Every dependency in this stack — numpy, scipy, pandas, matplotlib, jupyter,
-  networkx, pytest — publishes arm64 wheels for 3.11 just as it does for 3.12,
+  Every dependency in this stack (numpy, scipy, pandas, matplotlib, jupyter,
+  networkx, pytest) publishes arm64 wheels for 3.11 just as it does for 3.12,
   and the project uses no 3.12-only language feature. The governing principle
   is that the documented version must be the version actually used; documenting
   3.12 while running something else is exactly the kind of quiet mismatch that
@@ -146,7 +146,7 @@ a real constraint. Nothing in the stack asks for it: scipy 1.17.1 declares
 Raised to `numpy>=2.0,<3.0`.
 
 The floor moved up as well as the cap. The old range straddled the numpy 1.x/2.x
-boundary, which was a genuine break — removed scalar aliases such as
+boundary, which was a genuine break: removed scalar aliases such as
 `np.float_`, changed `copy=False` semantics in `np.array`, new scalar promotion
 rules under NEP 50. Claiming compatibility with both majors means testing
 against both, which buys nothing for a single-author project. Bounds now sit at
@@ -154,7 +154,7 @@ major-version boundaries, which is the only place these projects allow
 themselves to break API. The tight upper bound arrives transitively from scipy,
 so repeating it here would only go stale.
 
-numpy upgraded 2.0.2 → 2.4.6. Checked for ABI breakage, since scipy ships
+numpy upgraded 2.0.2 to 2.4.6. Checked for ABI breakage, since scipy ships
 extension modules compiled against numpy: `scipy.sparse` matrix-vector products
 and `scipy.sparse.linalg.norm` behave, tests still report 5 passed and 1
 skipped, and `requirements-lock.txt` was regenerated and its resolution
@@ -181,7 +181,7 @@ with annotated tags at milestones. Self-directed pull requests only for the two
 large branches, where a written summary is worth the effort; small changes go
 straight to a branch and merge.
 
-The reason is not conflict avoidance — there is only one author — but that
+The reason is not conflict avoidance (there is only one author) but that
 `main` must stay presentable at all times, since the repository is public and
 `main` is what a reader sees first. gitflow with `develop` and
 `release/*` is rejected: it exists to coordinate teams and versioned releases.
@@ -203,7 +203,7 @@ hand. The cleared-output policy above is what keeps branches usable.
   `.python-version` file, which is the right tool once there are projects
   demanding different interpreters. Today there is one project and one
   interpreter, so it would be a dependency to learn with no problem to solve.
-  Revisit when a second project needs a different version — at that point the
+  Revisit when a second project needs a different version; at that point the
   fix is `pyenv install` plus a `.python-version` file, and nothing in this
   repository has to change.
 - Regenerate `requirements-lock.txt` (with `--exclude-editable`) after any
@@ -234,7 +234,7 @@ Snapshot **20260901**, `serial-1`, the most recent available. Files now in
 | --- | --- | --- |
 | `20260901.as-rel.bz2` | 1,705,904 bytes | the relationship graph |
 | `20260901.ppdc-ases.bz2` | 1,709,605 bytes | customer cones per AS |
-| `caida_serial-1_README.txt` | — | the README from the `serial-1` directory |
+| `caida_serial-1_README.txt` | n/a | the README from the `serial-1` directory |
 
 The customer cone file changes the plan for research question 1: it is the
 reference ranking, used instead of the AS Rank API. That removes a network
@@ -249,7 +249,7 @@ format description that is gone by November.
 **Filenames are not what the documentation says.** the downloaded files lack the .txt
 component while downloading, so the files are `20260901.as-rel.bz2` rather than
 `20260901.as-rel.txt.bz2`. Nothing is wrong with the contents, but the parser
-must not key off the exact filename — take a path as an argument and let the
+must not key off the exact filename: take a path as an argument and let the
 caller name it. Anything that pattern-matches `*.as-rel.txt.bz2` will silently
 find no input.
 
@@ -280,8 +280,8 @@ a property of the data.
 
 Given that choice, the parser has to reverse `-1` lines explicitly, since the
 file lists the provider first. It needs a test on a two-node graph: a ranking
-built on the reversed direction still looks entirely plausible — a hierarchy,
-with a small set of ASes on top — while being upside down, so a careful read
+built on the reversed direction still looks entirely plausible (a hierarchy,
+with a small set of ASes on top) while being upside down, so a careful read
 will not catch the mistake.
 
 Since December 2022 the file also carries `# step N:` comments interleaved
@@ -300,7 +300,7 @@ produced each block. Two consequences:
 
 | Quantity | Count | Share |
 | --- | --- | --- |
-| Comment lines | 175 | — |
+| Comment lines | 175 | n/a |
 | Relationship lines | 525,848 | 100% |
 | Customer-provider (`-1`) | 166,906 | 31.7% |
 | Peer-to-peer (`0`) | 358,942 | 68.3% |
@@ -374,8 +374,8 @@ Not measured yet, and deliberately left blank rather than estimated:
   itself an unstated decision.
 - **Dangling nodes** (ASes with no out-links), already open from the setup entry.
   Whether any exist in this snapshot depends on how the two decisions above
-  resolve — excluding peering links would leave every AS with no providers
-  dangling — so it cannot be settled independently of them.
+  resolve (excluding peering links would leave every AS with no providers
+  dangling), so it cannot be settled independently of them.
 ---
 
 ## 2026-10-15 — Project 3.4: the assignment becomes concrete
@@ -385,7 +385,7 @@ project was free-topic and proposed by email. On 1 October the lecturer
 published new guidelines with a **closed list of fifteen projects**, one of
 which has to be chosen. Reserved:
 
-> **Project 3.4 — PageRank on a Non-Web Graph (e.g., Social Network)**
+> **Project 3.4: PageRank on a Non-Web Graph (e.g., Social Network)**
 
 The topic survives intact, which is the good news and the reason none of the
 scaffolding is wasted. The AS-level Internet topology is a non-web graph by any
@@ -408,7 +408,7 @@ And a line in the rubric that is worth more than it looks: **complexity is not
 rewarded for its own sake.** A simple, correct, well-evaluated implementation
 scores higher than an elaborate one that is badly explained. That sentence
 reorders the whole project. The instinct behind the original three research
-questions was to show range — Gauss-Seidel, local push, a convergence study —
+questions was to show range (Gauss-Seidel, local push, a convergence study),
 and under this rubric range bought on the quality of the explanation is a net
 loss.
 
@@ -427,8 +427,8 @@ There is an awkward consequence for the test suite. The toy graph was built
 *deliberately* without dangling nodes, so that the convention would be chosen
 explicitly and tested separately instead of being absorbed into the solver. That
 was the right call, and it means the current ground truth does not cover what is
-now a graded requirement. A second fixture is needed — a small graph with at
-least one node having no out-links — added in the same working session as this
+now a graded requirement. A second fixture is needed: a small graph with at
+least one node having no out-links, added in the same working session as this
 entry.
 
 **In-degree.** Did not appear anywhere in the repository and is now the
@@ -438,7 +438,7 @@ in-degree is the correct comparison to be forced into. PageRank's whole claim
 is that *who* points at you matters, not only *how many*. If the two orderings
 agree on the AS graph, the eigenvector bought nothing and that is a real finding;
 if they disagree, every disagreement is a concrete case to explain, and
-explaining cases is exactly what question 3 asks for. Cheap to compute, too —
+explaining cases is exactly what question 3 asks for. Cheap to compute, too:
 it is a row-sum of the matrix the solver already needs, so the baseline costs
 essentially nothing beyond the discussion it enables.
 
@@ -452,7 +452,7 @@ absent was the clearest symptom of the drift.
 **The customer cone comparison.** It was research question 1. It is now
 extension 5, in a new notebook `05_customer_cone_comparison.ipynb`.
 
-Nothing about it got worse — it is still the most interesting comparison in the
+Nothing about it got worse; it is still the most interesting comparison in the
 project, because the cone is an independent expert ranking built by people who
 know the topology, whereas in-degree is a one-line baseline. But it is not what
 the brief asks for, and it carries the one unresolved external dependency in
@@ -463,7 +463,7 @@ In-degree has no such exposure: same file, same graph, same code.
 
 So the demotion is really a de-risking. The cone comparison keeps its place as
 the extension most worth doing, and it is the last to be cut, precisely because
-it feeds back into core question 3 — it is evidence for or against my
+it feeds back into core question 3: it is evidence for or against my
 interpretation of the top of the ranking.
 
 ### The extensions, and the order they get cut in
@@ -494,8 +494,7 @@ written up.
 
 ### What changed in the repository
 
-Documentation only. No algorithm code was written in this session, deliberately
-— the implementation is the graded work and stays mine.
+Documentation only. No algorithm code was written in this session.
 
 - `README.md`: Project 3.4 and its four requirements recorded under *Academic
   context*; research questions split into **Core** (the four requirements, with
@@ -536,15 +535,15 @@ CAIDA supplies the data; it does not shape the implementation.
 
 ### A fixture for dangling nodes
 
-`tests/test_toy_graph.py` gains `DANGLING_EDGES` — `0->1, 0->2, 1->2, 1->3,
-2->3` — a 4-node graph where node 3 has no out-links but two in-links. The
+`tests/test_toy_graph.py` gains `DANGLING_EDGES` (`0->1, 0->2, 1->2, 1->3,
+2->3`), a 4-node graph where node 3 has no out-links but two in-links. The
 in-links are the point: an isolated node would also be dangling, but it would
 never accumulate the mass that makes the leak observable, so it would not
 exercise the treatment at all.
 
 Node 0 is unreachable, which gives a second useful handle. It receives nothing
 through any edge, so whatever rank it ends up with is exactly the floor its
-convention imposes — teleport mass plus whatever share of the leaked mass the
+convention imposes: teleport mass plus whatever share of the leaked mass the
 convention hands it. That makes node 0 a direct read-out of which convention is
 in force, and it should come last in the ranking under either of them.
 
@@ -553,11 +552,11 @@ hand is part of the graded work and the whole value of the first fixture is that
 its expected values were proved, twice, before any solver existed. A fixture
 whose constants were produced by something other than that derivation would look
 identical and be worth nothing. The tests that would consume the constants are
-skipped until they are filled in, and the ones that can already run — structural
-assertions about which nodes dangle — do run.
+skipped until they are filled in, and the ones that can already run (structural
+assertions about which nodes dangle) do run.
 
 Worth stating the subtlety the fixture exists to expose: with a dangling node
-present the raw transition matrix is only **substochastic** — node 3's row is
+present the raw transition matrix is only **substochastic**: node 3's row is
 all zeros, so mass leaks and the iteration converges to something that does not
 sum to 1. Each convention repairs that differently, so there is **no
 convention-independent ground truth** here. Whatever gets derived has to name
@@ -565,13 +564,13 @@ its convention, and the obvious trap is deriving the vector under one convention
 and testing an implementation that uses another.
 
 One correction to what I assumed while writing this. *(Half right. Superseded
-by the second correction at the end of this entry — left standing because the
+by the second correction at the end of this entry, left standing because the
 way it was half right is the instructive part.)* The three conventions do
 not give three different answers: with the **uniform** teleport vector this
 project uses, redistributing the leaked mass uniformly and redistributing it
 along the teleport vector are *the same operation*. They only diverge under
 personalised PageRank, which is extension 7. So the fixture distinguishes two
-answers — redistribute versus renormalise — and the write-up should say that
+answers (redistribute versus renormalise), and the write-up should say that
 rather than implying three independent choices. Noting it here because it is the
 kind of thing that reads as sloppiness in a presentation if the count is wrong.
 
@@ -583,7 +582,7 @@ Carried forward, with status under the new brief:
   equivalence proved in the correction below: under uniform teleportation the
   standard treatments all land on the same vector, so there is **one** answer
   to derive and one ranking to report, not several. What is left is
-  presentation rather than decision — derive `DANGLING_PAGERANK_EXACT` by hand
+  presentation rather than decision: derive `DANGLING_PAGERANK_EXACT` by hand
   for the repaired matrix, implement that repair, and make the equivalence
   itself part of the written answer instead of comparing rankings that cannot
   differ. The one thing still worth measuring on the real graph: how many ASes
@@ -597,7 +596,7 @@ Carried forward, with status under the new brief:
   accumulates peering links by construction, so it is a prime candidate for a
   large PageRank/in-degree disagreement. Useful rather than merely awkward.
 - **Which AS Relationships variant AS Rank uses**, and the citation wording.
-  Downgraded: affects extension 5 only. Partly resolved already — the shipped
+  Downgraded: affects extension 5 only. Partly resolved already: the shipped
   `caida_serial-1_README.txt` gives Form A's wording *and* points at
   `catalog.caida.org/dataset/as_relationships_serial_1` for citation
   information, which is the Form B domain. Citing both costs nothing and the
@@ -607,12 +606,12 @@ Carried forward, with status under the new brief:
 - Schedule unchanged: presentable by **25 November 2026**, presentation
   **10 December**. The new brief does not move either date, but it does mean
   the core is now a smaller, better-defined target than the three original
-  research questions were — which is the first genuinely reassuring thing about
+  research questions were, which is the first genuinely reassuring thing about
   the change.
   *Superseded 2026-11-23: the target is now the course submission deadline,
   9 December. See that day's entry.*
 
-### Correction, same day — the dangling conventions are all the same convention
+### Correction, same day: the dangling conventions are all the same convention
 
 The note earlier in this entry got half of it right and stated the other half
 with more confidence than it deserved. Recording the whole thing rather than
@@ -622,7 +621,7 @@ presentation than the fix is.
 **What I assumed.** That after collapsing "redistribute uniformly" and
 "redistribute along the teleport vector" into one operation, two genuinely
 different answers were left: repair the matrix, or leave it substochastic and
-renormalise. I wrote two `TODO` constants on that basis, and — worse — a
+renormalise. I wrote two `TODO` constants on that basis, and, worse, a
 docstring instructing that the two derived vectors **must come out different**,
 with a note that agreement would mean one of the derivations had used the wrong
 convention.
@@ -647,7 +646,7 @@ x = (1-alpha) v + alpha P^T x
 Both are of the form `z = k v + alpha P^T z`, whose solution is
 `z = k (I - alpha P^T)^-1 v`. Same operator, same direction `v`; the two
 differ **only** in the scalar `k`. So `y` and `x` are parallel, and since
-`||y||_1 = 1` by construction, `y` is exactly `x` normalised — which is what
+`||y||_1 = 1` by construction, `y` is exactly `x` normalised, which is what
 the renormalisation convention computes.
 
 Note what the proof does *not* assume: nothing about `v`. The equivalence
@@ -663,7 +662,7 @@ dangling nodes, varying `n`, `alpha` and `v` across uniform and biased: zero
 discrepancies. On `DANGLING_EDGES` at `alpha = 17/20` the two constructions
 agree bit for bit. That check now lives in the suite as
 `test_dangling_conventions_agree_exactly`, built both ways in `Fraction`
-arithmetic with an exact equality assertion — no tolerance. It depends on no
+arithmetic with an exact equality assertion, with no tolerance. It depends on no
 hand-derived constant, so it runs today, and it is a better test than the one
 it replaces: it demonstrates *why* the conventions coincide rather than
 asserting in a comment that they do not.
@@ -690,16 +689,16 @@ one sentence:
   is worse than no test.
 - The claim that node 0, being unreachable, reads out which convention is in
   force. It does not: it holds the same value under treatments that produce the
-  same vector. Node 0 is still useful — it sits at exactly the floor the model
+  same vector. Node 0 is still useful (it sits at exactly the floor the model
   imposes and must rank last, which is the by-eye check at the bottom end, the
-  mirror of node 3 in the first fixture — but it discriminates nothing.
+  mirror of node 3 in the first fixture), but it discriminates nothing.
 
 **What it changes for the write-up, which is the real point.** Core question 2
 was framed as "what changes in the ranking between conventions", and the
 answer is now known in advance: nothing does, and that is provable in four
 lines. That is a better answer than a comparison table. It turns a requirement
 that would have been discharged by running the solver twice into a short
-argument about why running it twice is unnecessary — which is squarely what the
+argument about why running it twice is unnecessary, which is squarely what the
 rubric means by preferring a simple, correct, well-explained implementation to
 an elaborate one. `README.md` has been reworded so the question does not
 presuppose that something changes.
@@ -760,7 +759,7 @@ so an import failure cannot hide behind a skip count again.
 The first code that other work imports: a sparse graph structure, the power
 method with dangling-node redistribution, and ranking helpers, all validated on
 the two hand-checked fixtures in a first notebook. The implementation stays
-small on purpose — the rubric rewards a correct, well-explained solver over a
+small on purpose: the rubric rewards a correct, well-explained solver over a
 clever one.
 
 ### Decisions
@@ -775,7 +774,7 @@ clever one.
   rather than writing a teleport row into it. Keeping the structure a faithful
   record of the edges means the same object serves the in-degree baseline and
   any teleport convention without being rebuilt, and it keeps the dangling
-  decision in one place — the solver — where it is tested.
+  decision in one place, the solver, where it is tested.
 - **Duplicate edges are dropped and counted, never summed.** Summing a repeated
   `i -> j` into a double weight would silently change the out-distribution of
   node `i`; counting the drop instead keeps `1/out-degree` correct and leaves a
@@ -786,7 +785,7 @@ clever one.
   which is algebraically the repaired-matrix construction and keeps the iterate
   summing to 1. The final division by `sum(x)` only clears floating-point
   drift. The vector is never rescaled inside the loop: that makes the map
-  non-linear and converges elsewhere — the one real trap, and the first thing
+  non-linear and converges elsewhere: the one real trap, and the first thing
   to check if the solver ever disagrees with the ground truth. This is the
   equivalence the previous entry proved, now implemented and seen numerically
   in notebook 00.
@@ -803,7 +802,7 @@ clever one.
   `src/`, and the three test skips changed from `No module named 'pagerank'` to
   "not implemented yet", which is the signal that the suite is actually
   exercising the package again. `pip freeze --exclude-editable` was identical
-  before and after (113 lines), confirming no version moved — only the path.
+  before and after (113 lines), confirming no version moved, only the path.
 - **The `.venv` console scripts still carry the old absolute path.**
   `.venv/bin/pip` and `.venv/bin/jupyter` fail with
   `bad interpreter: .../Development/pagerank-internet-as/.venv/bin/python`,
@@ -847,7 +846,7 @@ clever one.
 
 - `DANGLING_PAGERANK_EXACT` is still underived by hand and so still `None`; the
   two solver tests that would consume it stay skipped. The solver is ready for
-  it — the mass-conservation and ranking parts already run and pass, so filling
+  it: the mass-conservation and ranking parts already run and pass, so filling
   the constant only switches on the exact-agreement assertion. This is the
   hand-derivation work the course grades and is not done here.
 - The dangling census on the real graph (how many ASes dangle, how much mass
@@ -935,7 +934,7 @@ measured.
   notebook asserts each and stops if any differs.
 - ASN space: 80,510 distinct ASNs, maximum ASN 402,976 (density 0.20).
 - Dangling census over the four variants (vote customer-to-provider): with
-  peering `both`, **0 dangling nodes** — every AS has at least one out-edge, so
+  peering `both`, **0 dangling nodes**: every AS has at least one out-edge, so
   the dangling treatment is a safety net that does nothing on this graph. With
   peering `none`, **494 dangling nodes** (share 0.0061): the ASes whose only
   links were peering lose their sole out-direction. No self-loops and no
@@ -957,8 +956,8 @@ measured.
   resolves the "how many ASes dangle and how much mass they hold" item carried
   from the solver entry, for the variants built so far.
 - **IXP exclusion is inert in this snapshot** (0 of 28 appear). The item is not
-  closed — the ranking notebook still has to say so and decide whether the
-  exclusion variant is worth reporting given it is identical — but it is no
+  closed (the ranking notebook still has to say so and decide whether the
+  exclusion variant is worth reporting given it is identical), but it is no
   longer a source of distortion to guard against on this data.
 - `DANGLING_PAGERANK_EXACT` is still underived by hand and still `None`; the two
   solver tests consuming it stay skipped. Unchanged; this is the graded hand
@@ -1171,7 +1170,7 @@ Internet-measurement community uses for "how big is this AS": the set reachable
 from an AS by following provider-to-customer links downwards. CAIDA ships it in
 the `ppdc-ases` file of the same snapshot, so it is an independent expert
 ordering of the same graph on the same day, and it answers the question the
-core ranking left open — whether peering `both` or peering `none` orders the
+core ranking left open: whether peering `both` or peering `none` orders the
 networks more like the transit hierarchy. This is an extension beyond the four
 required pieces, the last to be cut if the schedule tightens, and the notebook
 says so in its first paragraph.
@@ -1352,9 +1351,9 @@ peering-none graph, in one notebook.
   toy graph `rho(M^-1 U) = 0.668` against the Google matrix `|lambda_2| = 0.601`;
   on the acyclic dangling fixture, whose node indices are already a topological
   order, Gauss-Seidel is exact after one sweep (`rho = 0.000`). Fix: the
-  contested iteration-count test was replaced by two tests — one asserting the
+  contested iteration-count test was replaced by two tests (one asserting the
   measured rate ordering on the toy graph (and that Gauss-Seidel takes more
-  iterations there), one asserting one-sweep exactness on the acyclic fixture —
+  iterations there), one asserting one-sweep exactness on the acyclic fixture),
   and the notebook was reframed to present the ordering dependence as the
   finding.
 - **Per-step cost cuts the other way and had to be reported.** Even where
@@ -1410,8 +1409,8 @@ rather than edited out.
   transition matrix `P` (Haveliwala and Kamvar, *The second eigenvalue of the
   Google matrix*, Stanford 2003). So the observed `rate / alpha` estimates
   `abs(lambda_2(P))`, and it is measured as about **0.53 and flat** across every
-  alpha on the peering-`none` graph — exactly the constant the theory predicts,
-  since it is a property of `P` alone — and **drifting from 0.84 to 0.94** on
+  alpha on the peering-`none` graph (exactly the constant the theory predicts,
+  since it is a property of `P` alone), and **drifting from 0.84 to 0.94** on
   the primary graph, reported as measured (the tail estimate may not be fully
   asymptotic at high alpha, or several eigenvalues of `P` are close). The rate
   stays below `alpha` on both graphs, so the bound holds; it is simply not
@@ -1424,7 +1423,7 @@ rather than edited out.
   churn has a direction: at alpha 0.99 the two largest transit providers, AS174
   and AS3356 (both clique members), *leave* the top 10, replaced by heavily
   peered networks (AS32590, AS37721, AS132337). This is the central finding of
-  the core ranking work — peering hubs dominate under the peering-`both` model —
+  the core ranking work (peering hubs dominate under the peering-`both` model)
   getting stronger as alpha grows and teleportation weakens. So alpha 0.85 is a
   modelling choice that has to be stated and justified, not a neutral default:
   the top of the ranking moves with it.
@@ -1448,7 +1447,7 @@ easy one. Having no dangling node means every row of the transition matrix is
 stochastic; it does not make the chain irreducible. Measured with
 `scipy.sparse.csgraph` on the primary build: 1 weakly connected component but
 59,868 strongly connected components, and **exactly one closed class** (an SCC
-no edge leaves) of 20,401 ASes, with the other 60,109 ASes transient — they
+no edge leaves) of 20,401 ASes, with the other 60,109 ASes transient: they
 lead into the core but nothing in the core leads back. So the chain is
 **reducible with a single closed class**. This does not disturb the measured
 rates: a single closed class is aperiodic here, so the transition matrix `P`
@@ -2052,3 +2051,45 @@ before these corrections.
   claims corrected in the submission notebook (uniqueness, "further down",
   hubs, independence of the cone). `data/README.md` has two unresolved
   "To verify" notes and lists the paper's authors in the wrong order.
+
+## 2026-12-03 — The rest of the repository brought in line with the notebook
+
+### Changes
+
+- **Numbered notebooks.** Notebook 01 said that PageRank is unique only when
+  the Google matrix is primitive, and that teleportation is what makes the
+  vector unique here. Primitivity is sufficient, not necessary, and on this
+  graph the vector would be unique without teleportation. Notebook 02 said
+  that the rankings diverge further down and that all ten ASes in-degree
+  prefers are fed by hubs; the order differs more near the top, and only six
+  of the ten are fed by hubs. Notebook 05 called the customer cone an
+  independent expert ranking. All three now say what the submission notebook
+  says.
+- **Notebook 03.** `log(tol)/log(alpha)` was called an upper bound. The first
+  step has an L1 size of 1.48, so the strict bound at alpha 0.85 is 146
+  iterations, not 142; the text, the comments and the figure legend now call
+  it an estimate. The notebook also said that the Gauss-Seidel rate is not
+  bounded by alpha. It is: the Jacobi matrix `alpha P^T` is non-negative with
+  spectral radius at most alpha (the graph has no self-loop), so the
+  Stein-Rosenberg theorem applies. The 12 measured Gauss-Seidel rates in
+  `03_convergence_vs_alpha.csv` are all below alpha. The notebook was run
+  again to redraw `03_iterations_vs_alpha.png`; the reproducible tables did
+  not change.
+- **`structure.py`.** The module docstring said that a surfer who leaves a
+  transient node can never return to it, and repeated the uniqueness claim.
+  Docstring only.
+- **`data/README.md`.** The two "To verify" notes are closed. The cone
+  comparison uses the `ppdc-ases` file, not the AS Rank web application, and
+  the citation used is the template on the dataset page. The entry of
+  2026-12-01 said that this wording comes from the dataset's own README file;
+  that README only points to the catalogue entry. The paper's authors are now
+  in the paper's order, and the research question number is 5, not 1.
+- **README.** "Natural direction" no longer says that the whole graph is
+  directed by its economics.
+- **Punctuation.** Dashes in running text are replaced with commas, colons or
+  parentheses in this log, `data/README.md` and notebook 03. Entry headings
+  keep their form.
+
+### Verified
+
+- 150 tests pass. The submission notebook is unchanged.

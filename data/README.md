@@ -14,46 +14,41 @@ and publishes them as monthly snapshots. Two variants exist:
 
 | Variant | Coverage | How links are inferred |
 | --- | --- | --- |
-| `serial-1` | 1998 – present, one file per month | Relationships inferred from RouteViews and RIPE RIS BGP table snapshots taken over a five-day window |
-| `serial-2` | Oct 2015 – present, one file per month | The serial-1 graph plus additional peering links inferred from BGP communities at IXP looking glasses and from traceroute data |
+| `serial-1` | 1998 to present, one file per month | Relationships inferred from RouteViews and RIPE RIS BGP table snapshots taken over a five-day window |
+| `serial-2` | Oct 2015 to present, one file per month | The serial-1 graph plus additional peering links inferred from BGP communities at IXP looking glasses and from traceroute data |
 
 **This project uses `serial-1`.** The defensible reasons: it is the longer
 series (1998 onwards, against October 2015 for `serial-2`), and it is derived
-from a single measurement pipeline — BGP table snapshots — whereas `serial-2`
+from a single measurement pipeline (BGP table snapshots), whereas `serial-2`
 merges in peering links inferred from BGP communities and traceroute. Keeping to
 one pipeline means an unexpected result can be attributed to the AS graph rather
 than to the mixture of methods that produced it.
 
-> **To verify before submission.** The CAIDA dataset page states that the
-> `serial-1` inference method is similar to the one described in *AS
-> Relationships, Customer Cones, and Validation* — the AS Rank paper. It does
-> **not** state which variant the [AS Rank web application](https://asrank.caida.org/)
-> is actually computed from. Research question 1 compares our ranking against AS
-> Rank, so this matters: if AS Rank is built on `serial-2`, the comparison is
-> between graphs with different edge sets and the write-up must say so instead of
-> calling it apples-to-apples. Check the AS Rank documentation and its API
-> metadata, and if it remains unclear, ask `topology-info@caida.org` rather than
-> assuming.
+> **Resolved.** The CAIDA dataset page states that the `serial-1` inference
+> method is similar to the one described in *AS Relationships, Customer Cones,
+> and Validation*, the AS Rank paper. It does not state which variant the
+> [AS Rank web application](https://asrank.caida.org/) is computed from, but
+> the project does not use it. The customer cone comparison (research
+> question 5) reads the `ppdc-ases` file shipped with the same `serial-1`
+> snapshot, so the cones and the graph come from the same data.
 
 ### The mandatory baseline is in-degree, not the customer cone
 
-Worth being precise about what depends on the paragraph above, because it has
-changed since it was written. The project brief (3.4) requires the PageRank
+Worth being precise about what depends on the paragraph above. The project brief (3.4) requires the PageRank
 ordering to be compared against **in-degree**, which is computed from the same
 `as-rel` file, over the same directed graph, under the same edge-direction
 conventions, inside this repository. It needs no second dataset, no API and no
 provenance research: if the graph is right, the baseline is right by
 construction.
 
-The customer cone comparison is an optional extension. So the open question of
-which `serial-` variant AS Rank is built on affects only that extension, and
-cannot block or invalidate a required result. If it stays unresolved, the cone
-comparison is caveated or dropped and the brief is still satisfied in full.
+The customer cone comparison is an optional extension. Even if the cone file
+had turned out to be unusable, it would have affected only that extension,
+never a required result.
 
 The practical consequence for this directory: `20260901.as-rel.bz2` is
 load-bearing and `20260901.ppdc-ases.bz2` is not. Both ship with the same
 snapshot, which is still the reason to prefer the cone file over the live AS
-Rank service — it is pinned to the graph being ranked instead of updating on
+Rank service: it is pinned to the graph being ranked instead of updating on
 CAIDA's own schedule.
 
 Record the exact snapshot date used in `LAB_NOTEBOOK.md`. The graph changes
@@ -97,20 +92,20 @@ What that means in practice for this repository:
 - Publications using the dataset are expected to be reported back to CAIDA:
   <https://www.caida.org/catalog/datasets/publications/report-publication>
 
-Derived aggregates that cannot reconstruct the source data — the ranking tables
-and figures in `results/` — are fine to publish with the citation attached.
+Derived aggregates that cannot reconstruct the source data (the ranking tables
+and figures in `results/`) are fine to publish with the citation attached.
 
 ## Required citation
 
 Two different wordings are in circulation, and they are not equivalent. Both are
-recorded here rather than picking one silently.
+recorded here.
 
-**Form A — as given on the dataset page:**
+**Form A, as given on the dataset page:**
 
 > The CAIDA AS Relationships Dataset, \<date range used\>,
 > https://www.caida.org/catalog/datasets/as-relationships/
 
-**Form B — as given in the Public AUA, the governing legal text:**
+**Form B, as given in the Public AUA, the governing legal text:**
 
 > The CAIDA UCSD \<Dataset Name\> - \<dates used\>,
 > https://catalog.caida.org/dataset/\<dataset-URL\>
@@ -119,23 +114,19 @@ They differ in the dataset name (`CAIDA UCSD ...` versus `CAIDA ...`) and in the
 domain (`catalog.caida.org/dataset/...` versus
 `caida.org/catalog/datasets/...`).
 
-> **To verify before submission.** Determine which wording applies. The Public
-> AUA is the agreement actually accepted at download time, so its template
-> (Form B) is the safer default, and the specific text shown during the download
-> process takes precedence over both of the above. Resolve the exact dataset name
-> and catalogue URL then, and record the decision in `LAB_NOTEBOOK.md`. If it
-> stays ambiguous, citing both forms is acceptable and costs nothing;
-> under-citing is the only failure mode with consequences.
+**Used in this project:** Form A, because it is the template written for this
+dataset. The README of the `serial-1` directory only points to the catalogue
+entry. The submission notebook cites:
 
-Fill in the actual snapshot date before submitting. For the methodology behind
-the inference, cite the accompanying paper as well:
+> The CAIDA AS Relationships Dataset, 2026-09-01,
+> https://www.caida.org/catalog/datasets/as-relationships/
 
-> M. Luckie, B. Huffaker, k. claffy, A. Dhamdhere, V. Giotsas. *AS
+For the methodology behind the inference, the accompanying paper is cited as
+well:
+
+> M. Luckie, B. Huffaker, A. Dhamdhere, V. Giotsas, k. claffy. *AS
 > Relationships, Customer Cones, and Validation.* Proceedings of the Internet
-> Measurement Conference (IMC), pp. 243–256, October 2013.
-
-If the AS Rank comparison in research question 1 uses the AS Rank web
-application or its API, cite that as a separate source.
+> Measurement Conference (IMC), pp. 243-256, October 2013.
 
 ## Layout
 

@@ -34,10 +34,11 @@ for a non-web graph. The AS topology was chosen instead, on four grounds:
 - **Size.** About 80,000 nodes and ~526,000 relationships: large enough that sparse
   storage and iteration counts genuinely matter, small enough to solve to high
   precision on a laptop and to inspect node by node.
-- **Natural direction.** The graph is directed by its economics, not by a
-  convention imposed after the fact. A customer-provider link is asymmetric
-  because money and dependency flow one way, which is the property PageRank
-  needs.
+- **Natural direction for transit.** A customer-provider link is asymmetric:
+  the customer pays the provider, so the graph has a direction with an
+  economic meaning. Reading that payment as a vote is still a modelling
+  choice, and peering links, which are most of the data, have no direction at
+  all.
 - **Real dangling nodes.** Whether ASes have no out-link depends on the edge
   convention. With peering links left out, 494 ASes, the whole clique
   included, have no out-link; with an edge in each direction for peering, none

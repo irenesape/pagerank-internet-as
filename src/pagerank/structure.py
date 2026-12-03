@@ -1,18 +1,20 @@
 """Reducibility structure of a directed graph: SCCs and closed classes.
 
-Lesson 4 explains why the Google matrix must be *primitive* for PageRank to be
-unique, and names the two failure modes of the underlying chain: dangling
+Lesson 4 explains why a *primitive* Google matrix guarantees a unique PageRank
+vector, and names the two failure modes of the underlying chain: dangling
 nodes and disconnected (reducible) structure. This module measures the second
 one directly. It decomposes a :class:`~pagerank.graph.DirectedGraph` into its
 strongly connected components and marks each one *closed* (a recurrent class:
 no edge leaves it) or not.
 
 In Markov-chain terms a closed SCC is a recurrent class and every other SCC is
-transient: a random surfer who leaves a transient node can never return to it.
-On the real AS graph this is the honest picture behind teleportation -- without
-the teleport term the stationary mass concentrates on the closed class and
-every transient AS gets zero; the teleport term is what makes the chain
-irreducible and aperiodic, hence the answer positive and unique.
+transient: a random surfer visits a transient node only finitely often, and
+once it enters a closed class it never leaves. On the real AS graph this is what
+teleportation is for: without the teleport term the stationary mass
+concentrates on the closed class and every transient AS gets zero. The teleport
+term makes the chain irreducible and aperiodic, so the answer is positive and
+unique on any graph; with one closed class and no dangling node it would be
+unique even without it, but zero outside that class.
 
 Nothing here computes PageRank; it only reports structure, using
 ``scipy.sparse.csgraph``. It is cheap enough to run on the full graph.
