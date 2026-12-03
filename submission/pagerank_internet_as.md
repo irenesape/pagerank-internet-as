@@ -171,24 +171,29 @@ which costs one sparse product. In the code the matrix is stored transposed, bec
 
 ## 3. Implementation
 
-The cells in this section define everything the later sections use. Each is a single block of code, shown here in full. Nothing outside the Python standard library, NumPy, SciPy, pandas and matplotlib is used, and no PageRank routine comes from a library.
+The cells in this section define everything the later sections use. The first one is the PageRank solver, the code of the update in section 2. The rest is support code: graph storage, reading the data, ranking metrics, graph structure and the dense course construction. It is shown in full but can be skipped on a first read. Nothing outside the Python standard library, NumPy, SciPy, pandas and matplotlib is used, and no PageRank routine comes from a library.
 
-**Graph.** The graph is stored as the transposed, row-normalised matrix $P^T$ in CSR form, because the power step multiplies by $P^T$. Out-degree and in-degree are kept as arrays, and a dangling node is one with out-degree 0. Duplicate edges are dropped, not summed into weights, and self-loops are removed. Both counts are kept.
+**Power iteration.** The state is a float64 vector, because the residual is compared with $10^{-10}$ and the vector holds values near $10^{-6}$. After the last step the code checks that the vector still sums to 1 and raises if it does not. A wrong dangling term loses or creates mass, and this check turns that into an error instead of a quietly wrong ranking. The loop is the update of section 2, line by line. `pt @ x` is the sparse product $\pi^{(k)T}H$, stored transposed: it moves rank along the links. `m` is the rank on dangling ASes, $\pi^{(k)T}w$, and `(alpha * m + (1.0 - alpha)) * v` is the uniform term: teleportation plus the redistributed dangling mass. `r` is the L1 residual of the stopping rule.
+
+```inline
+pagerank.power:pagerank_power
+```
+
+**Support: the solver's result and input check.** `PageRankResult` holds what `pagerank_power` returns, and `_as_distribution` checks the teleport vector.
+
+```inline
+pagerank.power:PageRankResult
+pagerank.power:_as_distribution
+```
+
+**Support: graph storage.** The graph is stored as the transposed, row-normalised matrix $P^T$ in CSR form, because the power step multiplies by $P^T$. Out-degree and in-degree are kept as arrays, and a dangling node is one with out-degree 0. Duplicate edges are dropped, not summed into weights, and self-loops are removed. Both counts are kept.
 
 ```inline
 pagerank.graph:DirectedGraph
 pagerank.graph:from_edge_list
 ```
 
-**Power iteration.** The state is a float64 vector, because the residual is compared with $10^{-10}$ and the vector holds values near $10^{-6}$. After the last step the code checks that the vector still sums to 1 and raises if it does not. A wrong dangling term loses or creates mass, and this check turns that into an error instead of a quietly wrong ranking.
-
-```inline
-pagerank.power:PageRankResult
-pagerank.power:_as_distribution
-pagerank.power:pagerank_power
-```
-
-**Reading the data.** The parser keeps what the file says (relationship rows, the clique, the IXP list) and makes no modelling choice. `build_edge_list` is where the two decisions of section 1 live, as the parameters `peering` and `vote`. ASNs are mapped to node indices with a binary search on the sorted ASN array.
+**Support: reading the data.** The parser keeps what the file says (relationship rows, the clique, the IXP list) and makes no modelling choice. `build_edge_list` is where the two decisions of section 1 live, as the parameters `peering` and `vote`. ASNs are mapped to node indices with a binary search on the sorted ASN array.
 
 ```inline
 pagerank.caida:C2P
@@ -201,7 +206,7 @@ pagerank.caida:index_of
 pagerank.caida:build_edge_list
 ```
 
-**Comparing rankings.** Ties are broken by node index, so a ranking is always a strict order and repeatable. Kendall's tau-b is used because in-degree is a small integer with many ties, and tau-b corrects for them.
+**Support: comparing rankings.** Ties are broken by node index, so a ranking is always a strict order and repeatable. Kendall's tau-b is used because in-degree is a small integer with many ties, and tau-b corrects for them.
 
 ```inline
 pagerank.metrics:ranking
@@ -210,14 +215,14 @@ pagerank.metrics:top_k_overlap
 pagerank.metrics:kendall_tau
 ```
 
-**Structure.** Strongly connected components tell which part of the graph is closed, meaning no edge leaves it, and which ASes are transient. This is used to describe the real graph and does not enter the PageRank computation.
+**Support: structure.** Strongly connected components tell which part of the graph is closed, meaning no edge leaves it, and which ASes are transient. This is used to describe the real graph and does not enter the PageRank computation.
 
 ```inline
 pagerank.structure:GraphStructure
 pagerank.structure:graph_structure
 ```
 
-**The course construction in dense form.** These five functions build $A$, $H$, $S$ and $G$ as dense matrices and take $\pi$ as the dominant left eigenvector of $G$. They are for small graphs only. They are used in section 4 to check the sparse solver against the definition.
+**Support: the course construction in dense form.** These five functions build $A$, $H$, $S$ and $G$ as dense matrices and take $\pi$ as the dominant left eigenvector of $G$. They are for small graphs only. They are used in section 4 to check the sparse solver against the definition.
 
 ```inline
 pagerank.dense:adjacency_matrix
@@ -620,6 +625,58 @@ What PageRank measures here is how well connected an AS is through its agreement
 
 In-degree counts the in-links of an AS. PageRank counts them too, but weights each by the rank of the sender and divides it by the sender's out-degree. The two are close on this graph, so the disagreements are the informative part.
 
+**The finding.** PageRank and in-degree put nine of the same networks in the top ten, but agreement on the ordering drops to a Kendall tau-b of 0.735 across the union of their top 1,000.
+
+The two top 10 lists side by side:
+
+```python
+def label(node: int) -> str:
+    asn = int(build.asns[node])
+    return f"{AS_NAMES.get(asn, ('', ''))[0]} (AS{asn})"
+
+
+pd.DataFrame(
+    {
+        "by PageRank": [label(node) for node in order_pr[:10]],
+        "by in-degree": [label(node) for node in ranking(in_degree)[:10]],
+    },
+    index=range(1, 11),
+)
+```
+
+**A worked example: AS721.** The US Department of Defense network has 3 in-links. In-degree puts it 12,867th; PageRank puts it 582nd. The cell below lists its three senders: each has one or two out-links, so it passes on almost all of its rank. For contrast it shows AS33667 (Comcast, Central California), the AS that in-degree ranks most above PageRank. It has 142 in-links, mostly from small networks with no in-link of their own and little rank to give. Its 142 votes together deliver less than AS721's three.
+
+```python
+transpose = graph.transpose.tocsr()  # row `node` lists the in-neighbours of `node`
+
+
+def senders(asn: int) -> pd.DataFrame:
+    """The in-neighbours of an AS and the rank each of them delivers to it."""
+    node = int(index_of(build.asns, np.array([asn]))[0])
+    tails = transpose.indices[transpose.indptr[node] : transpose.indptr[node + 1]]
+    return pd.DataFrame(
+        {
+            "sender": [f"AS{int(build.asns[t])}" for t in tails],
+            "sender rank": pr_rank[tails],
+            "sender out-links": graph.out_degree[tails],
+            "sender in-links": in_degree[tails].astype(int),
+            "rank delivered": pr[tails] / graph.out_degree[tails],
+        }
+    )
+
+
+for asn in (721, 33667):
+    node = int(index_of(build.asns, np.array([asn]))[0])
+    sent = senders(asn)
+    print(f"AS{asn}: {int(in_degree[node])} in-links, PageRank rank {int(pr_rank[node]):,}, in-degree rank {int(in_rank[node]):,}")
+    print(f"  rank delivered: total {sent['rank delivered'].sum():.1e}, median per in-link {sent['rank delivered'].median():.1e}")
+    print(f"  senders with no in-link of their own: {int((sent['sender in-links'] == 0).sum())} of {len(sent)}")
+with pd.option_context("display.float_format", "{:.1e}".format):
+    display(senders(721))
+```
+
+**The evidence.** The rest of this section gives the numbers behind the finding.
+
 ```python
 union_top = np.union1d(order_pr[:1000], ranking(in_degree)[:1000])
 comparison = pd.DataFrame(
@@ -647,23 +704,6 @@ for k in (100, 1000, 5000):
     print(f"Kendall tau-b, top-{k} union: {kendall_tau(pr, in_degree, subset=union_k):.3f}")
 ```
 
-The two top 10 lists side by side:
-
-```python
-def label(node: int) -> str:
-    asn = int(build.asns[node])
-    return f"{AS_NAMES.get(asn, ('', ''))[0]} (AS{asn})"
-
-
-pd.DataFrame(
-    {
-        "by PageRank": [label(node) for node in order_pr[:10]],
-        "by in-degree": [label(node) for node in ranking(in_degree)[:10]],
-    },
-    index=range(1, 11),
-)
-```
-
 ```python
 mask = in_degree >= 1
 fig, ax = plt.subplots(figsize=(6.5, 5.5))
@@ -683,9 +723,6 @@ plt.show()
 **Where they disagree.** The comparison is restricted to the 1000 best ASes by either measure, so that it is between networks that matter to at least one of them. For each AS the table gives the shift in rank and what its in-neighbours look like. The last column is the average amount that one in-link delivers, the term $\pi_j / d_j^{\text{out}}$ of the update averaged over the in-neighbours $j$.
 
 ```python
-transpose = graph.transpose.tocsr()  # row `node` lists the in-neighbours of `node`
-
-
 def in_link_contribution(node: int) -> float:
     """Average of pr[j] / out_degree[j] over the in-neighbours j of `node`."""
     tails = transpose.indices[transpose.indptr[node] : transpose.indptr[node + 1]]

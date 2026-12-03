@@ -2093,3 +2093,26 @@ before these corrections.
 ### Verified
 
 - 150 tests pass. The submission notebook is unchanged.
+
+## 2026-12-03 — The finding first in section 7, the solver first in section 3
+
+### Changes
+
+- **Section 7.** It now opens with the finding: the two rankings share nine of
+  the top ten, but tau-b on the union of the top 1,000 is 0.735. The two top
+  10 lists follow, then a worked example, and the tables come after, under
+  "The evidence". The worked example lists the three senders of AS721 and
+  sets it against AS33667, the AS that in-degree ranks most above PageRank.
+  AS721's three in-links deliver 2.3e-4 in total; AS33667's 142 deliver
+  1.1e-4, and 114 of its senders have no in-link of their own.
+- **Section 3.** It now opens with `pagerank_power`, in a cell of its own,
+  right after the update of section 2, with a sentence that maps each line of
+  the loop to a term of the update. The result type and the input check move
+  to the next cell. The other cells are labelled as support code that can be
+  skipped on a first read.
+
+### Verified
+
+- The notebook runs from an empty directory with no error. Apart from the new
+  cell, the moved cells and the run time, every code cell gives the same
+  output as before. 150 tests pass.
