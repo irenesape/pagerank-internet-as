@@ -723,6 +723,29 @@ fig.tight_layout()
 plt.show()
 ```
 
+**Why the two are so close.** On an undirected graph a random walk without teleportation visits each node in proportion to its degree, and PageRank stays close to that. With peering modelled as an edge in each direction, 81% of the edges come in pairs, so the graph is nearly symmetric: across ASes, in-degree and out-degree have a correlation of 0.94. Part of the agreement is therefore a consequence of the modelling decision, not only of the network. The cell below runs the same comparison on the graph without peering, where an edge only says who pays whom.
+
+```python
+print(f"correlation of in-degree and out-degree, peering both: {np.corrcoef(graph.in_degree, graph.out_degree)[0, 1]:.2f}")
+result_none = pagerank_power(graph_none, alpha=ALPHA_MAIN, tol=TOL)  # also used in section 8
+pr_none = result_none.vector
+in_degree_none = graph_none.in_degree.astype(np.float64)
+agreement = []
+for name, scores, degrees in (("peering both", pr, in_degree), ("peering none", pr_none, in_degree_none)):
+    union_graph = np.union1d(ranking(scores)[:1000], ranking(degrees)[:1000])
+    agreement.append(
+        {
+            "graph": name,
+            "top-10 overlap": top_k_overlap(scores, degrees, 10),
+            "top-100 overlap": top_k_overlap(scores, degrees, 100),
+            "tau-b, top-1000 union": kendall_tau(scores, degrees, subset=union_graph),
+        }
+    )
+pd.DataFrame(agreement).round(3)
+```
+
+Without peering, PageRank and in-degree share 7 of the top 10 and 73 of the top 100, and tau-b on the top-1000 union drops from 0.735 to 0.592. PageRank departs further from in-degree when the graph keeps only the hierarchy.
+
 **Where they disagree.** The comparison is restricted to the 1000 best ASes by either measure, so that it is between networks that matter to at least one of them. For each AS the table gives the shift in rank and what its in-neighbours look like. The last column is the average share that one in-link sends, the term $\pi_j / d_j^{\text{out}}$ of the update before damping, averaged over the in-neighbours $j$.
 
 ```python
@@ -772,11 +795,9 @@ On this graph PageRank and in-degree give almost the same top of the ranking, an
 
 ## 8. Dangling nodes on the real graph
 
-Under the primary graph no AS is dangling, so the dangling term of the solver is inactive there. It becomes active when peering links are left out. The same solver is run on that graph without change.
+Under the primary graph no AS is dangling, so the dangling term of the solver is inactive there. It becomes active when peering links are left out. Section 7 already ran the same solver on that graph, without change; this section looks at its dangling nodes.
 
 ```python
-result_none = pagerank_power(graph_none, alpha=ALPHA_MAIN, tol=TOL)
-pr_none = result_none.vector
 dangling_mass = float(pr_none[graph_none.dangling].sum())
 print(f"iterations                      {result_none.iterations}")
 print(f"final residual                  {result_none.residuals[-1]:.2e}")
@@ -948,7 +969,7 @@ The dangling treatments agree on this graph. With uniform teleportation, replaci
 
 A high PageRank means an AS is central in the graph of commercial agreements. The clique is near the top, with 14 of its 18 members in the top 100, but only 4 of them make the top 20. The rest of the top 20 are networks with thousands of peers and few customers. Hurricane Electric is first because it has both.
 
-In-degree is where PageRank has to justify itself, and at the top it barely does. The two rankings share 9 of the top 10 and 44 of the top 50, so counting in-links already gives almost the same names. The order is another matter: tau-b is 0.735 on the top-1000 union, and the 0.977 over all ASes is raised by the 70% that have no in-link and tie in both rankings. The differences are the ones the method predicts. PageRank puts AS721 (US Department of Defense) 582nd on 3 in-links; in-degree puts it 12,867th. The ASes that in-degree prefers have around 140 in-links each, and each of those links delivers over ten times less rank. Six of the ten get half or more of their in-links from ASes with more than a thousand out-links, which split their rank very thin. That is the vote dilution I had seen in the lecture on the four-page example, here on 80,000 ASes. The other four collect most of theirs from small customers that have little rank to pass on.
+In-degree is where PageRank has to justify itself, and at the top it barely does. The two rankings share 9 of the top 10 and 44 of the top 50, so counting in-links already gives almost the same names. The order is another matter: tau-b is 0.735 on the top-1000 union, and the 0.977 over all ASes is raised by the 70% that have no in-link and tie in both rankings. The differences are the ones the method predicts. PageRank puts AS721 (US Department of Defense) 582nd on 3 in-links; in-degree puts it 12,867th. The ASes that in-degree prefers have around 140 in-links each, and each of those links delivers about twenty times less rank. Six of the ten get half or more of their in-links from ASes with more than a thousand out-links, which split their rank very thin. That is the vote dilution I had seen in the lecture on the four-page example, here on 80,000 ASes. The other four collect most of theirs from small customers that have little rank to pass on.
 
 The extensions agree with this reading. CAIDA's customer cone agrees much better with the ranking without peering (tau-b 0.625) than with the main one (0.095), so with peering PageRank measures something the cone does not. The power method needs 25, 69 and 215 iterations at alpha 0.5, 0.85 and 0.99, fewer than the alpha^k estimate each time. The top of the ranking does move with alpha, though, and 0.85 is a convention I borrowed from the web.
 

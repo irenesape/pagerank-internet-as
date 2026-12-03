@@ -2154,3 +2154,25 @@ before these corrections.
 - The notebook runs from an empty directory with no error. Apart from the
   renamed labels, the counts in section 8 and the run time, every code cell
   gives the same output as before. 150 tests pass.
+
+## 2026-12-03 — Why PageRank and in-degree agree so closely
+
+### Changes
+
+- **Section 7.** A new paragraph and cell explain part of the agreement. On an
+  undirected graph a random walk visits each node in proportion to its degree.
+  With peering in both directions 81% of the edges come in pairs, and in-degree
+  and out-degree have a correlation of 0.94 across ASes. The same comparison
+  without peering gives a lower agreement: 7 of the top 10 instead of 9, 73 of
+  the top 100 instead of 86, and tau-b 0.592 instead of 0.735 on the top-1000
+  union. Part of the agreement comes from the modelling decision.
+- **Section 8.** The PageRank without peering is now computed in section 7 and
+  reused here, so it is computed once.
+- **Conclusion.** "over ten times less rank" becomes "about twenty times less
+  rank", the ratio of the two medians (1.88e-5 and 8.89e-7), as on the slides.
+
+### Verified
+
+- The notebook runs from an empty directory with no error. Section 8 prints
+  the same numbers as before; apart from the new cell and the run time, every
+  code cell gives the same output. 150 tests pass.
