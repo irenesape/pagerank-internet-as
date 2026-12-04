@@ -2176,3 +2176,30 @@ before these corrections.
 - The notebook runs from an empty directory with no error. Section 8 prints
   the same numbers as before; apart from the new cell and the run time, every
   code cell gives the same output. 150 tests pass.
+
+## 2026-12-04 — Every number in the conclusions computed in the notebook
+
+The professor's feedback on the draft asked to check that the quantitative
+claims in the conclusions are backed explicitly by calculations shown in the
+notebook. Three were true but were checked outside the submission notebook.
+
+### Changes
+
+- **Section 6.** The facts cell now prints, for the 4 clique members in the
+  top 20, the share of the rank arriving along links that comes from
+  customers (85%, 86%, 78% and 66%), and the peering policies of the 16 ASes
+  with more peers than customers (9 open, 6 selective, 1 restrictive).
+- **Section 7.** A new cell after the vote dilution medians profiles the
+  senders of the ten ASes that in-degree ranks most above PageRank: median
+  138 in-links; 6 of 10 get half or more of their in-links from senders with
+  over 1,000 out-links, the other 4 get most of theirs (79% to 100%) from
+  their own customers. An assertion checks that each AS has exactly one of
+  the two causes.
+- The PeeringDB network types (3 content, 9 network service providers) stay
+  as a cited external fact: they are not in the CAIDA data.
+
+### Verified
+
+- The notebook runs from an empty directory with no error. Apart from the
+  extended cell, the new cell and the run time, every code cell gives the
+  same output as before. 150 tests pass.

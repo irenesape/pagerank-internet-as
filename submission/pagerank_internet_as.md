@@ -609,6 +609,16 @@ print(f"top 20: hold {pr[top20_nodes].sum():.1%} of the total PageRank")
 clique_ranks = np.sort(pr_rank[clique_nodes])
 print(f"clique members in the top 100: {int((clique_ranks <= 100).sum())} of {len(clique_nodes)}")
 print(f"worst-placed clique member: rank {int(clique_ranks[-1])}")
+print()
+per_link = pr / graph.out_degree  # rank an AS sends along each out-link, before damping
+for node in top20_nodes[is_clique[top20_nodes]]:
+    asn = int(build.asns[node])
+    from_customers = per_link[index_of(build.asns, c2p_rows[c2p_rows[:, 0] == asn, 1])].sum()
+    peers = np.concatenate([p2p_rows[p2p_rows[:, 0] == asn, 1], p2p_rows[p2p_rows[:, 1] == asn, 0]])
+    from_peers = per_link[index_of(build.asns, peers)].sum()
+    print(f"AS{asn} (clique): {from_customers / (from_customers + from_peers):.0%} of the rank arriving along links comes from customers")
+policies = [AS_NAMES.get(int(build.asns[node]), ("", ""))[1] for node in top20_nodes if n_peers[node] > n_customers[node]]
+print(f"peering policies of the {len(policies)} with more peers than customers: {pd.Series(policies).value_counts().to_dict()}")
 ```
 
 **What the top of the ranking says.** I expected the top 20 to be the clique, the 18 networks at the top of the transit hierarchy. Only 4 of them made it: Lumen (AS3356), Cogent (AS174), Arelion (AS1299) and Zayo (AS6461). These four look like large transit providers. Each has between 2,400 and 6,500 customers and few peers (under 100, except Zayo with 409), and in PeeringDB their peering policy is restrictive or "No". Most of the rank that reaches them along links comes from their customers.
@@ -783,6 +793,32 @@ pd.concat([higher_pr, higher_in], ignore_index=True)[
 column = "share per in-link (before damping)"
 print(f"median share per in-link, ASes that PageRank ranks higher: {higher_pr[column].median():.2e}")
 print(f"median share per in-link, ASes that in-degree ranks higher: {higher_in[column].median():.2e}")
+```
+
+The cell below checks the two causes named in the summary and the conclusions, for the ten ASes that in-degree ranks most above PageRank: how many of their in-links come from senders with more than 1,000 out-links, and how many from their own customers.
+
+```python
+def sender_profile(asn: int) -> dict:
+    """Where the in-links of an AS come from."""
+    node = int(index_of(build.asns, np.array([asn]))[0])
+    tails = transpose.indices[transpose.indptr[node] : transpose.indptr[node + 1]]
+    customers = c2p_rows[c2p_rows[:, 0] == asn, 1]
+    return {
+        "ASN": asn,
+        "in-links": int(tails.size),
+        "from senders with over 1,000 out-links": float((graph.out_degree[tails] > 1000).mean()),
+        "from its own customers": float(np.isin(build.asns[tails], customers).mean()),
+    }
+
+
+profiles = pd.DataFrame([sender_profile(int(asn)) for asn in higher_in["ASN"]])
+diluted = profiles["from senders with over 1,000 out-links"] >= 0.5
+fed_by_customers = profiles["from its own customers"] > 0.5
+print(f"median in-links: {profiles['in-links'].median():.0f}")
+print(f"half or more of the in-links from senders with over 1,000 out-links: {int(diluted.sum())} of {len(profiles)}")
+print(f"most of the in-links from the AS's own customers: {int(fed_by_customers.sum())} of {len(profiles)}")
+assert (diluted ^ fed_by_customers).all()  # each AS has exactly one of the two causes
+profiles.round(2)
 ```
 
 <!-- cell -->
